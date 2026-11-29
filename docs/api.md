@@ -181,6 +181,9 @@ Optional integer `spanCols` and `spanRows` specify a tile's width and height in
 grid cells (default 1). The macro's existing array index is its top-left
 anchor; spans must stay within the page and the first 32 positions and cannot
 cover another configured tile or span. Covered empty records are preserved.
+Dragging a top or left corner in the editor can move the anchor index; the
+tile and its stable identifiers move with it, and displaced empty records are
+preserved.
 Enlarged tiles cannot be combined with `hideUnconfigured: true`. Firmware
 predating spans does not render them and must not be used with such layouts.
 Font sizes fit down to available space. `widgetGraphic: "custom_icon"` combines

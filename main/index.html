@@ -39,7 +39,7 @@ body.light button:hover{filter:brightness(.95)}body.light button.danger{color:#b
 .preview .gif-cover{padding:0}.preview .gif-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.preview .gif-cover small{position:relative;z-index:1;align-self:center;margin-top:auto;margin-bottom:8px;padding:1px 5px;border-radius:4px;background:#0009;max-width:calc(100% - 16px)}.preview button.drop-target{outline:3px dashed var(--green);outline-offset:-4px}.preview.reordering{scroll-snap-type:none}
 .preview .visual-cover .visual-background{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:none}.preview .visual-cover .visual-background.icon-mask{mask-size:cover;-webkit-mask-size:cover}.preview .visual-cover .visual-background.ico{display:grid;place-items:center;font-size:max(100cqw,100cqh)}.preview .visual-cover .widget,.preview .visual-cover small,.preview .visual-cover .widget-heading{position:relative;z-index:1}.preview .visual-cover .widget-heading{position:absolute}
 .preview .icon-mask{display:block;width:75%;height:calc(100% - 20px);background:var(--icon-color);mask:var(--icon-image) center / contain no-repeat;-webkit-mask:var(--icon-image) center / contain no-repeat}.preview .image-only .icon-mask{width:85%;height:85%}
-.preview .homekit-indicator{position:absolute;z-index:1;top:5px;right:5px;width:18px;height:18px;display:grid;place-items:center;border-radius:50%;background:#0f172ab3}.preview .homekit-indicator::after{content:"";width:9px;height:9px;border:2px solid #fff;border-radius:50%}.preview [data-shape=circle] .homekit-indicator{right:auto;left:50%;transform:translateX(-50%)}.preview [data-shape=pill] .homekit-indicator{right:15%}.preview [data-shape=soft] .homekit-indicator{right:12%}
+.preview .preview-cell{overflow:visible}.preview .resize-handle{position:absolute;z-index:5;width:22px;height:22px;min-width:0;min-height:0;padding:0;border:2px solid #fff;border-radius:50%;background:#2969db;touch-action:none}.preview .resize-handle[data-corner=nw]{top:0;left:0;cursor:nwse-resize}.preview .resize-handle[data-corner=ne]{top:0;right:0;cursor:nesw-resize}.preview .resize-handle[data-corner=sw]{bottom:0;left:0;cursor:nesw-resize}.preview .resize-handle[data-corner=se]{bottom:0;right:0;cursor:nwse-resize}.preview .resize-handle:focus-visible{outline:3px solid var(--green);outline-offset:1px}.preview .resize-outline{position:absolute;z-index:4;border:2px dashed #fff;background:#2969db33;pointer-events:none}
 .upload-status:not(:empty){display:block;padding:9px 12px;border:1px solid currentColor;border-radius:8px;color:var(--green);background:#10b98118;font-size:13px;font-weight:700}.upload-status.error:not(:empty){color:#ef4444;background:#ef444418}
 .tile-action,.tile-section{border:1px solid var(--line);border-radius:12px;margin:0 0 10px}.tile-action{padding:14px}.tile-action h3{margin:0 0 12px;font-size:15px}.tile-section summary{cursor:pointer;list-style:none;padding:12px 14px;display:flex;align-items:center;gap:12px}.tile-section summary::-webkit-details-marker{display:none}.tile-section summary::after{content:"+";margin-left:auto;color:var(--accent);font-size:20px;line-height:1}.tile-section[open] summary::after{content:"−"}.tile-section summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-radius:12px}.section-title{font-weight:700}.section-hint{color:var(--muted);font-size:12px}.tile-section .macro-fields{padding:0 14px 14px}.tile-action-buttons,.tile-footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}.tile-footer{justify-content:flex-end}.tile-editor button:disabled{opacity:.5;cursor:default}.widget-help summary{cursor:pointer;color:var(--accent);font-size:12px}.widget-help[open] summary{margin-bottom:5px}
 footer{max-width:1100px;margin:auto;padding:20px 22px;color:var(--muted);font-size:12px}a{color:#a5b4fc}body.light a{color:#4338ca}
@@ -144,7 +144,7 @@ select:not([hidden]):hover{border-color:var(--accent)}select:not([hidden]):disab
 </header>
 <main>
 <div id="editorView"><div class="workspace-heading"><div><span class="eyebrow">Your workspace</span><h1>Make it yours.</h1><p>Design your layout and bring your shortcuts together.</p></div><p class="workspace-note">Changes are saved to your GooPad when you're ready.</p></div><div class="studio">
-<section class="panel stage"><div class="stage-heading"><h2>Your GooPad</h2><span class="hint" id="count"></span></div><p class="hint stage-intro">Select a tile to make it yours.</p><div class="device-frame"><div class="preview" id="preview" aria-label="Select a tile to edit; drag tiles to rearrange"></div><div class="preview-dots" id="previewDots" aria-label="Preview pages"></div></div><div class="preview-controls"><button id="prevPage" type="button" aria-label="Previous page" title="Previous page">&larr;</button><button id="addPage" type="button" aria-label="Add page after current" title="Add page after current">+</button><button id="removePage" type="button" aria-label="Remove current page" title="Remove current page">&minus;</button><button id="nextPage" type="button" aria-label="Next page" title="Next page">&rarr;</button></div><p class="hint">Drag tiles to rearrange them. Use the arrows to change pages, or + and − to add or remove a page.</p><details class="layout-settings"><summary>Layout Settings</summary><div class="fields">
+<section class="panel stage"><div class="stage-heading"><h2>Your GooPad</h2><span class="hint" id="count"></span></div><p class="hint stage-intro">Select a tile to make it yours.</p><div class="device-frame"><div class="preview" id="preview" aria-label="Select a tile to edit; drag tiles to rearrange"></div><div class="preview-dots" id="previewDots" aria-label="Preview pages"></div></div><div class="preview-controls"><button id="prevPage" type="button" aria-label="Previous page" title="Previous page">&larr;</button><button id="addPage" type="button" aria-label="Add page after current" title="Add page after current">+</button><button id="removePage" type="button" aria-label="Remove current page" title="Remove current page">&minus;</button><button id="nextPage" type="button" aria-label="Next page" title="Next page">&rarr;</button></div><p class="hint">Drag tiles to rearrange them. Select a tile and drag a corner to resize it, or focus a corner and use arrow keys. Resizing requires Grid layout and Compact configured tiles off. Use the arrows to change pages, or + and − to add or remove a page.</p><details class="layout-settings"><summary>Layout Settings</summary><div class="fields">
 <div class="field"><label>Columns</label><select id="cols"><option>2</option><option selected>3</option><option>4</option></select></div>
 <div class="field"><label>Rows per Page</label><select id="rows"><option>2</option><option selected>3</option><option>4</option></select></div>
 <div class="field"><label for="deviceTheme">Device Theme</label><select id="deviceTheme"><option value="midnight">Midnight</option><option value="ocean">Ocean</option><option value="forest">Forest</option><option value="light">Light</option><option value="slate">Slate</option><option value="violet">Violet</option><option value="ember">Ember</option><option value="berry">Berry</option><option value="teal">Teal</option><option value="black">Black</option><option value="custom">Custom</option></select><button type="button" id="applyDeviceTheme">Apply to Every Tile</button><span class="hint">Choosing Material or Glass replaces existing tile-theme overrides. Apply again to unify a saved layout; individual tile themes can be changed afterward.</span></div>
@@ -533,7 +533,6 @@ function enhanceChoices(card){
   ['[data-k="widgetGraphic"]',"widgetGraphic",false],['[data-k="textAlign"]',"textAlign",false],
   ['[data-k="sound"]',"sound",false],['[data-k="action"]',"action",false],['[data-k="method"]',"method",false],
   ['[data-k="emojiRender"]',"emojiRender",false],['[data-k="visualScale"]',"visualScale",false],
-  ['[data-k="spanCols"]',"spanCols",false],['[data-k="spanRows"]',"spanRows",false],
   ['[data-k="textDecoration"]',"textDecoration",false],['[data-k="textSpacing"]',"textSpacing",false],
   ['[data-k="alarmSound"]',"alarmSound",false],['[data-k="newsCount"]',"newsCount",false],
   ['[data-k="temperatureUnit"]',"temperatureUnit",false],['[data-k="stockProvider"]',"stockProvider",false],
@@ -569,7 +568,7 @@ function organizeTileEditor(card,openSections,mode){
  }
  const into=(id,...nodes)=>sections[id].querySelector(".macro-fields").append(...nodes);
  into("icon",card.querySelector("[data-widget-graphic]"),field("iconSource"),...fields.querySelectorAll("[data-visual]"),card.querySelector("[data-asset-library]"),field("visualFit"),card.querySelector("[data-visual-scale]"),card.querySelector("[data-icon-color]"));
- into("appearance",field("widgetTheme"),field("widgetLayout"),field("spanCols"),field("spanRows"),field("shape"),field("color"),card.querySelector("[data-gradient-editor]"),field("widgetAccent"),field("outline"),fields.querySelector("[data-widget-style].wide"));
+ into("appearance",field("widgetTheme"),field("widgetLayout"),field("shape"),field("color"),card.querySelector("[data-gradient-editor]"),field("widgetAccent"),field("outline"),fields.querySelector("[data-widget-style].wide"));
  into("text",field("textColor"),field("font"),card.querySelector("[data-font-emphasis]"),field("textSize"),field("widgetTextSize"),field("textAlign"),field("textDecoration"),field("textSpacing"));
  into("sound",field("sound"),card.querySelector("[data-sound-upload]"));
  if(fields.children.length)throw Error("Tile editor has ungrouped fields.");
@@ -642,8 +641,6 @@ function render(){
   <div class="field wide" data-widget-option="countdown"><label>Countdown Date</label><input data-k="countdownAt" type="date"><span class="hint">Shows calendar days remaining. Dates use the device UTC offset; synchronized time is required.</span></div>
   <div class="field" data-widget-style><label>Widget Theme</label><select data-k="widgetTheme"><option value="custom">Custom (your tile colors)</option><option value="midnight_glass">Midnight Glass</option><option value="cloud">Cloud</option><option value="lavender">Lavender</option><option value="mint">Mint</option><option value="coral">Coral</option><option value="graphite">Graphite</option><option value="minimal">Minimal Slate</option><option value="neon">Neon Cyan</option><option value="terminal">Terminal Green</option><option value="paper">Paper</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="retro">Retro Amber</option><option value="aurora">Aurora</option><option value="ember">Ember</option><option value="sand">Sand</option><option value="rose">Rose</option><option value="indigo">Indigo</option><option value="arctic">Arctic</option><option value="lime">Lime</option><option value="plum">Plum</option><option value="copper">Copper</option><option value="mono">Monochrome</option><option value="berry">Berry</option><option value="sky">Sky</option></select></div>
   <div class="field"><label>Card Style</label><select data-k="widgetLayout"><option value="classic">Classic</option><option value="panel">Modern</option><option value="layered">Layered</option></select><span class="hint">Layouts adapt to tile shape and size. Full-bleed GIFs cover some styling.</span></div>
-  <div class="field"><label>Tile Width</label><select data-k="spanCols"><option value="1">1 Column</option><option value="2">2 Columns</option><option value="3">3 Columns</option><option value="4">4 Columns</option></select><span class="hint">Enlarges right and down into empty positions. Turn off Compact configured tiles first.</span></div>
-  <div class="field"><label>Tile Height</label><select data-k="spanRows"><option value="1">1 Row</option><option value="2">2 Rows</option><option value="3">3 Rows</option><option value="4">4 Rows</option></select></div>
   <div class="field" data-widget-style data-widget-graphic><label>Icon / Graphic</label><select data-k="widgetGraphic"><option value="text">Text Only</option><option value="custom_icon">Selected Icon and Text</option><option value="icon">Icon Badge</option><option value="analog">Live Analog Clock</option><option value="calendar">Calendar Card</option><option value="bar">Usage Bar</option><option value="ring">Usage Ring</option></select><span class="hint">Choose Selected icon and text to reveal the icon controls below. Use an emoji, Font Awesome icon, image, or GIF with any widget.</span></div>
   <div class="field" data-widget-style><label>Maximum Widget Text Size (device pixels)</label><select data-k="widgetTextSize"><option value="0">Auto</option><option value="12">12</option><option value="14">14</option><option value="16">16</option><option value="20">20</option><option value="28">28</option><option value="40">40</option></select></div>
   <div class="field"><label>Card Accent</label><input data-k="widgetAccent" type="color" value="#${esc(m.widgetAccent||"A5B4FC")}"><span class="hint">Used by modern cards and widget graphics; presets choose their own accent.</span></div>
@@ -698,9 +695,6 @@ function render(){
   }));
   card.querySelector('[data-k="widgetTheme"]').closest(".field").querySelector("label").textContent="Tile Theme";
   card.querySelector('[data-k="widgetLayout"]').value=m.widgetLayout||"panel";
-  card.querySelector('[data-k="spanCols"]').value=String(m.spanCols||1);
-  card.querySelector('[data-k="spanRows"]').value=String(m.spanRows||1);
-  for(const key of ["spanCols","spanRows"])card.querySelector(`[data-k="${key}"]`).disabled=!!cfg.screenLayout&&cfg.screenLayout!=="grid";
   if(m.countdownAt){const local=new Date((m.countdownAt+Number($("#timeOffset").value)*60)*1000);card.querySelector('[data-k="countdownAt"]').value=local.toISOString().slice(0,10)}
   card.querySelector('[data-k="widgetGraphic"]').value=m.widgetGraphic||"text";
   card.querySelector('[data-k="widgetTextSize"]').value=String(m.widgetTextSize||0);
@@ -744,16 +738,6 @@ function render(){
    if(el.dataset.k==="actionMode"){
     const newCard=()=>{if(!editorActionMode(m)){if(!m.widgetLayout){m.widgetLayout="classic";card.querySelector('[data-k="widgetLayout"]').value="classic"}if(el.value==="advanced"){m.action="http";card.querySelector('[data-k="action"]').value="http"}}};
     el.addEventListener("input",newCard);el.addEventListener("change",newCard);
-   }
-   if(["spanCols","spanRows"].includes(el.dataset.k)){
-    el.addEventListener("change",()=>{
-     const key=el.dataset.k,previous=m[key];m[key]=Number(el.value);
-     const issue=layoutIssue(cfg.macros,Number($("#cols").value),Number($("#rows").value),$("#hideUnconfigured").checked);
-     if(issue){if(previous===undefined)delete m[key];else m[key]=previous;el.value=String(previous||1);msg(issue,true);return}
-     if(m[key]===1)delete m[key];
-     if(!m.textAlign)card.querySelector('[data-k="textAlign"]').value=actionCard(m,Number($("#cols").value),Number($("#rows").value))?"left":"center";
-     preview()
-    });return
    }
    if(el.dataset.k==="emojiRender")el.addEventListener("change",()=>{delete m.iconImage;delete m.iconFormat;delete m.iconSize;delete m.imagePreview;delete m.emojiImageKey});
    if(el.type==="file"){el.addEventListener("change",()=>el.dataset.k==="soundUpload"?uploadSound(el,m):uploadMacroIcon(el,i,m));return}
@@ -1094,6 +1078,30 @@ function layoutIssue(macros,cols,rows,compact){
  }
  return ""
 }
+function resizeTile(index,corner,dx,dy){
+ if(pendingUploads||faBusy)return msg("Wait for the upload to finish before resizing tiles.",true);
+ const cols=Number($("#cols").value),rows=Number($("#rows").value),cap=cols*rows,m=cfg.macros[index];
+ if(!m||$("#hideUnconfigured").checked||cfg.screenLayout&&cfg.screenLayout!=="grid")return msg("Resizing requires Grid layout with Compact configured tiles off.",true);
+ const slot=index%cap,left=slot%cols,top=Math.floor(slot/cols),right=left+(m.spanCols||1),bottom=top+(m.spanRows||1);
+ const x1=left+(corner.includes("w")?dx:0),x2=right+(corner.includes("e")?dx:0);
+ const y1=top+(corner.includes("n")?dy:0),y2=bottom+(corner.includes("s")?dy:0);
+ if(x1<0||y1<0||x2>cols||y2>rows||x1>=x2||y1>=y2)return msg("Tile size must fit within its page and be at least one cell.",true);
+ const target=index-slot+y1*cols+x1;
+ if(target+(y2-y1-1)*cols+(x2-x1)-1>=32)return msg("Tile size must fit within the 32 available positions.",true);
+ const candidate=cfg.macros.slice();
+ while(candidate.length<=target)candidate.push(emptyMacro());
+ const displaced=candidate[target];
+ if(target!==index&&(macroConfigured(displaced)||displaced.name||displaced.icon||editorActionMode(displaced)||(displaced.spanCols||1)>1||(displaced.spanRows||1)>1))
+  return msg("Move or clear the neighboring tiles before resizing this tile.",true);
+ const resized={...m};
+ if(x2-x1===1)delete resized.spanCols;else resized.spanCols=x2-x1;
+ if(y2-y1===1)delete resized.spanRows;else resized.spanRows=y2-y1;
+ if(target!==index)candidate[index]=displaced;
+ candidate[target]=resized;
+ const issue=layoutIssue(candidate,cols,rows,false);
+ if(issue)return msg(issue,true);
+ cfg.macros=candidate;selectedTile=target;render();return true
+}
 function visualCover(m){return !!m&&(m.actionMode!=="widget"||m.widgetGraphic==="custom_icon")&&(m.visualFit??(m.actionMode!=="widget"&&m.iconFormat==="gif"?m.gifFit:"contain"))==="cover"}
 function actionCard(m,cols,rows){const d=widgetDimensions(m,cols,rows);return m.widgetLayout!=="classic"&&m.widgetLayout!=="layered"&&m.actionMode!=="widget"&&!responseTile(m)&&!!m.name&&!["circle","pill","soft"].includes(m.shape)&&d.width>=110&&d.height>=100&&!visualCover(m)}
 function responseTile(m){return m?.actionMode==="advanced"&&m.action==="http"}
@@ -1161,12 +1169,17 @@ function preview(){
     else if(m.imagePreview){const img=document.createElement("img");img.src=m.imagePreview;img.alt="";img.draggable=false;img.style.transform=`scale(${(m.visualScale||100)/100})`;b.append(img)}
     else{const icon=document.createElement("span");icon.className="ico";icon.textContent=m.iconSource!=="emoji"&&m.iconSource?m.iconImage?"…":"":m.icon||"";if(m.iconColor)icon.style.color="#"+m.iconColor;icon.style.transform=`scale(${(m.visualScale||100)/100})`;b.append(icon)}
     if(m.name){const d=widgetDimensions(m,cols,rows),fontHeight=Math.ceil((m.textSize||14)*1.3),fg=tilePalette(m)?.[2]||m.textColor||(cfg.theme==="light"?"172033":"FFFFFF"),rgb=parseInt(fg,16),brightness=((rgb>>16)*3+((rgb>>8)&255)*6+(rgb&255))/10;if(m.widgetLayout==="layered"&&!cover&&d.height>=fontHeight+32){b.classList.add("caption-rail");b.style.setProperty("--rail-height",`calc(100cqw * ${fontHeight+20} / ${d.width})`);b.style.setProperty("--caption-bottom",`calc(100cqw * 10 / ${d.width})`);b.style.setProperty("--rail-color",brightness<128?"#fff3":"#0003")}const name=document.createElement("small");name.textContent=m.name;name.style.width="100%";formatPreview(name,m,d.width,m.textSize||14);if(b.classList.contains("action-card")&&!m.textAlign)name.style.textAlign="left";b.append(name)}
-    if(m.actionMode==="homekit"){const indicator=document.createElement("span");indicator.className="homekit-indicator";indicator.title="Example indicator; live state appears on GooPad";indicator.setAttribute("aria-hidden","true");b.append(indicator)}
     if(styleTheme==="material"){b.style.background="#F3EDF7";if(m.outline!==false)b.style.border="1px solid #CAC4D0"}
     if(styleTheme==="liquid_glass"){b.style.background="linear-gradient(#ffffffb3,#ffffff33)";if(m.outline!==false)b.style.border="1px solid #FFFFFF"}
     if(!preset&&m.gradientStops)b.style.background=gradientCss(m);
    }
-   cell.append(b);page.append(cell);
+   cell.append(b);
+   if(index===selectedTile&&!hide&&(!cfg.screenLayout||cfg.screenLayout==="grid")){
+    for(const [corner,label] of [["nw","top left"],["ne","top right"],["sw","bottom left"],["se","bottom right"]]){
+     const handle=document.createElement("button");handle.type="button";handle.className="resize-handle";handle.dataset.corner=corner;handle.setAttribute("aria-label",`Resize tile from ${label} corner; use arrow keys`);handle.title="Drag or use arrow keys to resize";cell.append(handle)
+    }
+   }
+   page.append(cell);
   }
   p.append(page);const dot=document.createElement("span");dot.setAttribute("role","img");dot.setAttribute("aria-label",`Preview page ${pageIndex+1}`);dots.append(dot);
  }
@@ -1685,6 +1698,46 @@ $("#changePassword").onclick=async()=>{
 });
 $("#preview").addEventListener("scroll",updatePreviewDots,{passive:true});
 $("#preview").addEventListener("scrollend",updatePreviewDots);
+{
+ const root=$("#preview");let resize=null;
+ root.addEventListener("pointerdown",event=>{
+  const handle=event.target.closest(".resize-handle");
+  if(!handle||event.button!==0)return;
+  if(pendingUploads||faBusy){msg("Wait for the upload to finish before resizing tiles.",true);return}
+  event.preventDefault();event.stopPropagation();
+  const cell=handle.parentElement,page=cell.parentElement,bounds=page.getBoundingClientRect(),rect=cell.getBoundingClientRect();
+  const {width,height}=gridCellSize(Number($("#cols").value),Number($("#rows").value));
+  const outline=document.createElement("div");outline.className="resize-outline";
+  resize={id:event.pointerId,index:selectedTile,corner:handle.dataset.corner,x:event.clientX,y:event.clientY,
+   stepX:(width+8)*bounds.width/deviceDisplay.width,stepY:(height+8)*bounds.height/(deviceDisplay.height-84),
+   left:rect.left-bounds.left,top:rect.top-bounds.top,width:rect.width,height:rect.height,dx:0,dy:0,outline};
+  page.append(outline);root.setPointerCapture(event.pointerId)
+ });
+ root.addEventListener("pointermove",event=>{
+  if(!resize||event.pointerId!==resize.id)return;
+  event.preventDefault();
+  const r=resize;r.dx=Math.round((event.clientX-r.x)/r.stepX);r.dy=Math.round((event.clientY-r.y)/r.stepY);
+  const west=r.corner.includes("w"),north=r.corner.includes("n");
+  Object.assign(r.outline.style,{left:(r.left+(west?r.dx*r.stepX:0))+"px",top:(r.top+(north?r.dy*r.stepY:0))+"px",
+   width:Math.max(0,r.width+(west?-1:1)*r.dx*r.stepX)+"px",height:Math.max(0,r.height+(north?-1:1)*r.dy*r.stepY)+"px"})
+ });
+ const finish=(event,cancel)=>{
+  if(!resize||event.pointerId!==resize.id)return;
+  const r=resize;resize=null;r.outline.remove();
+  if(root.hasPointerCapture(event.pointerId))root.releasePointerCapture(event.pointerId);
+  if(!cancel&&(r.dx||r.dy))resizeTile(r.index,r.corner,r.dx,r.dy)
+ };
+ root.addEventListener("pointerup",event=>finish(event,false));
+ root.addEventListener("pointercancel",event=>finish(event,true));
+ root.addEventListener("lostpointercapture",event=>finish(event,true));
+ root.addEventListener("keydown",event=>{
+  const handle=event.target.closest(".resize-handle"),delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
+  if(!handle||!delta)return;
+  event.preventDefault();
+  const corner=handle.dataset.corner;
+  if(resizeTile(selectedTile,corner,...delta))root.querySelector(`.resize-handle[data-corner="${corner}"]`)?.focus()
+ });
+}
 {
  const previewElement=$("#preview");let drag=null,suppressClick=false;
  previewElement.addEventListener("pointerdown",event=>{

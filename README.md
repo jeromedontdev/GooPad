@@ -68,18 +68,21 @@ but the browser preview is an approximation: fonts, live data, animations,
 glass effects and hardware rendering can differ from the physical screen.
 New empty tiles show a **Choose an action** prompt until a type is selected.
 Action cards and compact choices replace common dropdowns; use Tab and arrow
-keys to navigate them. Layout, website theme, tile size and other short
+keys to navigate them. Layout, website theme and other short
 settings also use choice groups. Longer lists, such as fonts, feeds and tile
 themes, remain native dropdowns. Gradient direction uses choices and label
 and widget text sizes use discrete sliders. Action settings appear first; expand **Icon & Graphic**, **Appearance**, **Text**,
 or **Sound** for the remaining controls. Only that tile's controls are shown. You can configure
 positions in any order. **Button Label** is optional on-screen text; tiles have
 no separate editor name.
-Under **Appearance**, choose a tile width and height in grid positions. For
-example, select the top-left tile of a 3×3 page and set both to 2 to make a
-2×2 tile. Move or clear neighboring tiles first; resizing never removes them.
+Select a tile and drag one of its corner handles to resize it in grid
+positions; keyboard users can focus a handle and use the arrow keys. For
+example, drag the bottom-right corner of the top-left tile of a 3×3 page
+down and right to make a 2×2 tile. Move or clear neighboring tiles first;
+resizing never removes them. Top and left handles move the tile's anchor.
 Tiles cannot extend past the page or the 32-position limit. Turn off
-**Compact Configured Tiles** to use enlarged tiles; **Hide Empty Tiles** still works.
+**Compact Configured Tiles** and use the Grid layout to resize tiles;
+**Hide Empty Tiles** still works.
 Shrinking a tile reveals its covered positions again. Moving a large tile or
 changing the grid is rejected if the result would overlap or cross a boundary.
 **Clear Tile** leaves other positions untouched. Drag a preview tile onto an
@@ -416,9 +419,8 @@ pairing and use the displayed code in the Apple Home app's **More options**.
 The code expires after five minutes. Keep it private. Create an automation in
 Apple Home to make the virtual switch control a light or another accessory;
 the switch does not directly control the light. Switch states start off after
-a restart. On the tile, a filled green dot means on and a hollow circle means
-off; a gray circle means the state is unavailable. The editor shows an example
-indicator, not the live state. With no switch tiles, the bridge is not running.
+a restart. Tiles do not show switch state. With no switch tiles, the bridge is
+not running.
 
 HomeKit uses its own encrypted protocol on TCP port 80; the GooPad editor
 continues to use HTTPS. Pairing and accessory identity are stored separately

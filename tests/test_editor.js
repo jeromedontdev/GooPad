@@ -16,6 +16,7 @@ globalThis.runGooPadEditorTests = async function () {
   const el = document.querySelector(`[data-k="${key}"]`);
   el.value = value; el.dispatchEvent(new Event("change"));
  };
+ const resize = (corner, key) => document.querySelector(`.resize-handle[data-corner="${corner}"]`).dispatchEvent(new KeyboardEvent("keydown",{key,bubbles:true}));
  try {
   let versionStatus={ssid:"test",firmwareVersion:"12.34.56"};
   globalThis.fetch=async url=>{
@@ -104,21 +105,21 @@ globalThis.runGooPadEditorTests = async function () {
   for(const layout of ["arches","ring","arc"]){
    if(layout!=="arches"){cfg.screenLayout=layout;render()}
    const control=document.querySelector("#screenLayout");control.value=layout;control.dispatchEvent(new Event("change"));
-   check(cfg.screenLayout===layout&&document.querySelector(".preview-page.radial")&&document.querySelector('[data-k="spanCols"]').disabled,"Ring layout is previewed and disables enlargement: "+layout);
-   check(choice("screenLayout",layout).checked&&choice("spanCols","2").disabled,"Layout and disabled width choices track radial layout: "+layout);
+   check(cfg.screenLayout===layout&&document.querySelector(".preview-page.radial")&&!document.querySelector(".resize-handle"),"Radial layout is previewed without resize handles: "+layout);
+   check(choice("screenLayout",layout).checked,"Layout choice tracks radial layout: "+layout);
    const round=widgetDimensions({shape:"rounded"},3,3),pill=widgetDimensions({shape:"pill"},3,3);
    check(pill.width===round.width&&pill.height===Math.floor(round.height*3/4),"Radial pill content uses the device's reduced tile height: "+layout);
    const tiles=[...document.querySelectorAll(".preview-cell")].map(cell=>cell.getBoundingClientRect());
    for(let i=0;i<tiles.length;i++)for(let j=0;j<i;j++)check(tiles[i].right<=tiles[j].left+.1||tiles[j].right<=tiles[i].left+.1||tiles[i].bottom<=tiles[j].top+.1||tiles[j].bottom<=tiles[i].top+.1,"Ring tiles do not overlap");
   }
   document.querySelector("#screenLayout").value="grid";document.querySelector("#screenLayout").dispatchEvent(new Event("change"));
-  change("spanCols","2");document.querySelector("#screenLayout").value="arches";document.querySelector("#screenLayout").dispatchEvent(new Event("change"));
+  resize("se","ArrowRight");document.querySelector("#screenLayout").value="arches";document.querySelector("#screenLayout").dispatchEvent(new Event("change"));
   check(cfg.screenLayout==="grid"&&document.querySelector("#screenLayout").value==="grid","Ring selection refuses existing enlarged tiles without changing them");
   choice("screenLayout","arches").click();
   check(cfg.screenLayout==="grid"&&choice("screenLayout","grid").checked,"Rejected layout choice restores the selected radio");
-  choice("spanCols","4").click();
-  check(cfg.macros[0].spanCols===2&&choice("spanCols","2").checked,"Rejected tile width restores its selected radio");
-  change("spanCols","1");
+  resize("se","ArrowRight");resize("se","ArrowRight");
+  check(cfg.macros[0].spanCols===3,"A resize beyond the page leaves the valid size unchanged");
+  resize("se","ArrowLeft");resize("se","ArrowLeft");
   change("widgetTheme","custom");
   const gradientRoot=()=>document.querySelector("[data-gradient-editor]");
   gradientRoot().querySelector("[data-gradient-add]").click();
@@ -452,7 +453,8 @@ globalThis.runGooPadEditorTests = async function () {
   }
   globalThis.fetch=fetchOriginal;
   reset({cols:3,rows:3,pageCount:1,macros:[make(0),...Array.from({length:8},emptyMacro)]});selectTile(0);
-  change("spanCols","2");change("spanRows","2");
+  check(!document.querySelector('[data-k="spanCols"],[data-k="spanRows"]'),"Appearance no longer contains size selectors");
+  resize("se","ArrowRight");resize("se","ArrowDown");
   let large=document.querySelector('[data-tile="0"]'),neighbor=document.querySelector('[data-tile="2"]');
   check(cfg.macros[0].spanCols===2&&cfg.macros[0].spanRows===2&&![1,3,4].some(i=>document.querySelector(`[data-tile="${i}"]`)),"A 2 by 2 tile covers the requested positions");
   check(large.getBoundingClientRect().width>neighbor.getBoundingClientRect().width*1.9&&large.getBoundingClientRect().height>neighbor.getBoundingClientRect().height*1.9,"Preview uses the enlarged area");
@@ -474,17 +476,44 @@ globalThis.runGooPadEditorTests = async function () {
   await document.querySelector("#save").onclick();
   check(spanSaved?.macros[0].spanCols===2&&spanSaved.macros[0].spanRows===2&&spanSaved.macros[1].name==="","Saving preserves the size and covered positions");
   await init();selectTile(0);
-  check(document.querySelector('[data-k="spanCols"]').value==="2"&&document.querySelector('[data-k="spanRows"]').value==="2"&&!document.querySelector('[data-tile="4"]'),"Reload restores the enlarged tile");
+  check(cfg.macros[0].spanCols===2&&cfg.macros[0].spanRows===2&&!document.querySelector('[data-tile="4"]'),"Reload restores the enlarged tile");
   globalThis.fetch=fetchOriginal;
-  change("spanRows","1");change("spanCols","1");
+  resize("se","ArrowUp");resize("se","ArrowLeft");
   check(!!document.querySelector('[data-tile="1"]')&&!!document.querySelector('[data-tile="3"]')&&!cfg.macros[0].spanCols&&!cfg.macros[0].spanRows,"Shrinking restores covered slots");
-  reset({cols:3,rows:3,pageCount:1,macros:[make(0),make(1)]});selectTile(0);change("spanCols","2");
-  check(!cfg.macros[0].spanCols&&cfg.macros[1].name==="W1"&&document.querySelector('[data-k="spanCols"]').value==="1","Resizing cannot cover another tile");
-  reset({cols:3,rows:3,pageCount:1,macros:[emptyMacro(),make(1)]});selectTile(1);change("spanCols","2");
+  reset({cols:3,rows:3,pageCount:1,macros:[make(0),make(1)]});selectTile(0);resize("se","ArrowRight");
+  check(!cfg.macros[0].spanCols&&cfg.macros[1].name==="W1","Resizing cannot cover another tile");
+  reset({cols:3,rows:3,pageCount:4,macros:[...Array.from({length:30},emptyMacro),make(30)]});selectTile(30);
+  resize("se","ArrowRight");resize("se","ArrowRight");
+  check(cfg.macros[30].spanCols===2&&cfg.macros.length===31,"A resize cannot cover position 33");
+  reset({cols:3,rows:3,pageCount:1,macros:[emptyMacro(),make(1)]});selectTile(1);resize("se","ArrowRight");
   const colsControl=document.querySelector("#cols");colsControl.value="2";colsControl.dispatchEvent(new Event("change"));
   check(colsControl.value==="3"&&cfg.cols===3&&cfg.macros[1].spanCols===2,"Grid changes cannot strand an enlarged tile");
-  reset({cols:3,rows:3,pageCount:1,macros:[...Array.from({length:8},emptyMacro),make(8)]});selectTile(8);change("spanRows","2");
+  reset({cols:3,rows:3,pageCount:1,macros:[...Array.from({length:8},emptyMacro),make(8)]});selectTile(8);resize("se","ArrowDown");
   check(!cfg.macros[8].spanRows,"Tiles cannot cross a page boundary");
+  reset({cols:3,rows:3,pageCount:1,macros:[{...emptyMacro(),color:"ABCDEF"},...Array.from({length:3},emptyMacro),{...make(4),homekitId:"stable"}]});selectTile(4);
+  resize("nw","ArrowLeft");resize("nw","ArrowUp");
+  check(selectedTile===0&&cfg.macros[0].name==="W4"&&cfg.macros[0].homekitId==="stable"&&cfg.macros[0].spanCols===2&&cfg.macros[0].spanRows===2,"Top-left resizing moves the anchor and preserves the tile identity");
+  check(cfg.macros[3].color==="ABCDEF","Moving the anchor preserves the displaced empty tile's settings");
+  resize("nw","ArrowRight");resize("nw","ArrowDown");
+  check(selectedTile===4&&cfg.macros[4].name==="W4"&&!cfg.macros[4].spanCols&&!cfg.macros[4].spanRows,"Shrinking from the top left restores the anchor");
+  resize("ne","ArrowUp");resize("sw","ArrowLeft");
+  check(selectedTile===0&&cfg.macros[0].spanCols===2&&cfg.macros[0].spanRows===2,"Both remaining corners resize the intended edges");
+  reset({cols:3,rows:3,pageCount:1,macros:[make(0)],hideUnconfigured:true});selectTile(0);
+  check(!document.querySelector(".resize-handle"),"Compact layouts do not offer resize handles");
+  reset({cols:3,rows:3,pageCount:1,macros:[make(0)]});selectTile(0);
+  {
+   const root=document.querySelector("#preview"),capture=root.setPointerCapture,hasCapture=root.hasPointerCapture,release=root.releasePointerCapture;
+   root.setPointerCapture=()=>{};root.hasPointerCapture=()=>false;
+   try{
+    const handle=root.querySelector('[data-corner="se"]'),bounds=handle.getBoundingClientRect(),page=handle.closest(".preview-page").getBoundingClientRect();
+    const x=bounds.left+bounds.width/2,y=bounds.top+bounds.height/2,stepX=(gridCellSize(3,3).width+8)*page.width/deviceDisplay.width,stepY=(gridCellSize(3,3).height+8)*page.height/(deviceDisplay.height-84);
+    const pointer=(type,target,px,py)=>target.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:42,pointerType:"touch",button:0,clientX:px,clientY:py}));
+    pointer("pointerdown",handle,x,y);pointer("pointermove",root,x+stepX,y+stepY);pointer("pointercancel",root,x+stepX,y+stepY);
+    check(!cfg.macros[0].spanCols&&!root.querySelector(".resize-outline"),"Cancelled corner drag leaves the layout unchanged");
+    pointer("pointerdown",handle,x,y);pointer("pointermove",root,x+stepX,y+stepY);pointer("pointerup",root,x+stepX,y+stepY);
+    check(cfg.macros[0].spanCols===2&&cfg.macros[0].spanRows===2,"Touch corner drag snaps to both grid dimensions");
+   }finally{root.setPointerCapture=capture;root.hasPointerCapture=hasCapture;root.releasePointerCapture=release}
+  }
   reset({pageCount:1,macros:[emptyMacro()]});selectTile(0);change("actionMode","widget");
   check(cfg.macros[0].widgetLayout==="classic"&&document.querySelector('[data-k="widgetLayout"]').value==="classic","A new tile defaults to Classic");
   const legacy={...make(0)};delete legacy.widgetLayout;reset({pageCount:1,macros:[legacy]});selectTile(0);
@@ -628,7 +657,7 @@ globalThis.runGooPadEditorTests = async function () {
   prepareMacroAction(cfg.macros[0],0);
   const homekitId=cfg.macros[0].homekitId;
   check(/^s[0-9a-f]{14}$/.test(homekitId) && cfg.macros[0].homekitName==="Desk light" && cfg.macros[0].url==="" && macroConfigured(cfg.macros[0]),"HomeKit switch has a stable ID and no web request");
-  check(!!document.querySelector('[data-tile="0"] .homekit-indicator'),"HomeKit tile preview shows an example state indicator");
+  check(!document.querySelector('[data-tile="0"] .homekit-indicator'),"HomeKit tile preview has no state indicator");
   cfg.macros[0].homekitName="Renamed light";prepareMacroAction(cfg.macros[0],0);
   check(cfg.macros[0].homekitId===homekitId,"Renaming a switch preserves its identity");
   cfg.macros[0].homekitName="";cfg.macros[0].name="";

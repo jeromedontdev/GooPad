@@ -8,9 +8,6 @@
 #include "goopad_layout.h"
 #include "goopad_glass.h"
 #include "goopad_gradient.h"
-#ifdef CONFIG_GOOPAD_HOMEKIT
-#include "goopad_homekit.h"
-#endif
 #include "src/misc/cache/instance/lv_image_cache.h"
 #include "src/misc/lv_text_private.h"
 
@@ -101,11 +98,6 @@ static lv_obj_t *s_gif_objects[MAX_MACROS];
 static int s_gif_pages[MAX_MACROS];
 static bool s_gif_paused[MAX_MACROS];
 static lv_obj_t *s_widget_labels[MAX_MACROS];
-#ifdef CONFIG_GOOPAD_HOMEKIT
-static lv_obj_t *s_homekit_indicators[MAX_MACROS];
-static char s_homekit_ids[MAX_MACROS][16];
-static int s_homekit_states[MAX_MACROS];
-#endif
 static unsigned s_widget_types[MAX_MACROS];
 static char s_widget_formats[MAX_MACROS][GOOPAD_TIME_FORMAT_BYTES + 1];
 static unsigned s_widget_stats[MAX_MACROS];
@@ -276,11 +268,6 @@ static void clear_dynamic_assets(void)
         s_gif_buffers[i] = NULL;
         s_gif_objects[i] = NULL;
         s_widget_labels[i] = NULL;
-#ifdef CONFIG_GOOPAD_HOMEKIT
-        s_homekit_indicators[i] = NULL;
-        s_homekit_ids[i][0] = '\0';
-        s_homekit_states[i] = -2;
-#endif
         s_widget_types[i] = 0;
         s_widget_formats[i][0] = '\0';
         s_widget_stats[i] = 0;
@@ -346,7 +333,7 @@ static void update_widgets(void)
             }
         }
     }
-    /* Avoid GIF decoding and potentially blocking state reads during a swipe.
+    /* Avoid GIF decoding and widget updates during a swipe.
      * The final scroll event refreshes everything as soon as motion ends. */
     if (s_page_scrolling || s_menu_animating) return;
 #ifdef GOOPAD_RENDER_DIAGNOSTIC
@@ -365,22 +352,6 @@ static void update_widgets(void)
         if (strcmp(lv_label_get_text(s_battery_label), battery)) lv_label_set_text(s_battery_label, battery);
     }
     for (unsigned i = 0; i < MAX_MACROS; i++) {
-#ifdef CONFIG_GOOPAD_HOMEKIT
-        if (s_homekit_indicators[i]) {
-            bool on = false;
-            esp_err_t err = goopad_homekit_state(s_homekit_ids[i], &on);
-            int state = err == ESP_OK ? (on ? 1 : 0) : -1;
-            if (err == ESP_ERR_TIMEOUT && s_homekit_states[i] != -2) state = s_homekit_states[i];
-            if (state != s_homekit_states[i]) {
-                invalidate_macro_page(i);
-                lv_obj_set_style_border_color(s_homekit_indicators[i],
-                    color(state == 1 ? 0x34D399 : state == 0 ? 0xFFFFFF : 0x94A3B8), 0);
-                lv_obj_set_style_bg_color(s_homekit_indicators[i], color(0x34D399), 0);
-                lv_obj_set_style_bg_opa(s_homekit_indicators[i], state == 1 ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-                s_homekit_states[i] = state;
-            }
-        }
-#endif
         if (s_widget_labels[i]) {
             char text[768];
             if (s_widget_types[i] == 4) {
@@ -1961,35 +1932,6 @@ static void build_grid_screen(void)
                 }
                 else if (actionable) lv_obj_add_event_cb(tile, tile_cb, LV_EVENT_CLICKED, (void *)(uintptr_t)index);
                 else lv_obj_set_clickable(tile, false);
-#ifdef CONFIG_GOOPAD_HOMEKIT
-                if (is_homekit) {
-                    cJSON *id = cJSON_GetObjectItemCaseSensitive(macro, "homekitId");
-                    if (cJSON_IsString(id)) {
-                        strlcpy(s_homekit_ids[index], id->valuestring, sizeof(s_homekit_ids[index]));
-                        lv_obj_t *badge = lv_obj_create(tile);
-                        lv_obj_set_size(badge, 18, 18);
-                        if (circle) lv_obj_align(badge, LV_ALIGN_TOP_MID, 0, 5);
-                        else lv_obj_align(badge, LV_ALIGN_TOP_RIGHT, pill ? -height / 3 : soft ? -width / 8 : -5, 5);
-                        lv_obj_set_style_radius(badge, LV_RADIUS_CIRCLE, 0);
-                        lv_obj_set_style_bg_color(badge, color(0x0F172A), 0);
-                        lv_obj_set_style_bg_opa(badge, LV_OPA_70, 0);
-                        lv_obj_set_style_border_width(badge, 0, 0);
-                        lv_obj_set_style_shadow_width(badge, 0, 0);
-                        lv_obj_set_style_pad_all(badge, 0, 0);
-                        lv_obj_set_scrollable(badge, false);
-                        lv_obj_set_clickable(badge, false);
-                        s_homekit_indicators[index] = lv_obj_create(badge);
-                        lv_obj_set_size(s_homekit_indicators[index], 9, 9);
-                        lv_obj_center(s_homekit_indicators[index]);
-                        lv_obj_set_style_radius(s_homekit_indicators[index], LV_RADIUS_CIRCLE, 0);
-                        lv_obj_set_style_border_width(s_homekit_indicators[index], 2, 0);
-                        lv_obj_set_style_shadow_width(s_homekit_indicators[index], 0, 0);
-                        lv_obj_set_style_pad_all(s_homekit_indicators[index], 0, 0);
-                        lv_obj_set_scrollable(s_homekit_indicators[index], false);
-                        lv_obj_set_clickable(s_homekit_indicators[index], false);
-                    }
-                }
-#endif
                 cJSON *custom_image = cJSON_GetObjectItemCaseSensitive(macro, "iconImage");
                 bool alpha = cJSON_IsString(image_format) &&
                              !strcmp(image_format->valuestring, "rgb565a8");
@@ -2346,9 +2288,6 @@ static void build_grid_screen(void)
                     } else lv_obj_align(text, LV_ALIGN_BOTTOM_MID, 0, -6);
                     prewarm_text(caption_font, lv_label_get_text(text));
                 }
-#ifdef CONFIG_GOOPAD_HOMEKIT
-                if (s_homekit_indicators[index]) lv_obj_move_foreground(lv_obj_get_parent(s_homekit_indicators[index]));
-#endif
             } else {
                 g_app.empty_tiles++;
                 lv_obj_set_style_bg_color(tile, light_theme ? color(0xE2E8F0) : color(0x1B2432), 0);

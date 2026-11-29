@@ -86,7 +86,7 @@ build directory matches the current source, SDK or configuration.
 6. The LVGL refresh timer compares the current config with the rendered snapshot.
    A change rebuilds the grid and restores the nearest page, clamped to the new
    page count. A reboot starts on page one. Compact layouts maintain a map back
-   to original macro indices. GIF decoding and widget/switch updates pause
+   to original macro indices. GIF decoding and widget updates pause
    while pages scroll and refresh at scroll end.
    Glass backdrop/tint children precede filled visuals, which precede headings
    and captions. Multi-stop gradient descriptors and emphasized-font wrappers
@@ -155,7 +155,7 @@ sync and retain compatibility with existing saved layouts.
 * For solid backgrounds, the display flush updates up to three PSRAM page
   images from already-rendered, settled frames. During a swipe, valid cached
   pages replace their live object trees; uncached or invalid pages continue
-  rendering live. Widget and HomeKit changes invalidate their page, and GIFs
+  rendering live. Widget changes invalidate their page, and GIFs
   pause during movement. The stationary custom image background always uses
   live rendering. Cache entries are discarded on grid rebuild; no snapshots or
   SD reads are performed at gesture start.
@@ -197,8 +197,8 @@ allocation failure or reconnect.
 Each `homekit` macro has a generated stable `homekitId` and a user-facing
 `homekitName`. At startup the adapter sorts by ID, creates a bridge and a child
 switch per tile, reuses persisted accessory IDs, and synchronizes a topology
-hash. A tile press queues a toggle; a controller write updates the same state
-and the UI polls it. State starts off after reboot; it is not the state of the
+hash. A tile press queues a toggle; a controller write updates the same state.
+The tile does not display that state. State starts off after reboot; it is not the state of the
 light controlled by the Apple Home automation.
 
 Pairing is closed by default. The authenticated settings endpoint opens a

@@ -1656,3 +1656,33 @@ not a complete historical changelog.
   OneDrive access and hydrate the repository, inspect its worktree and refs,
   then reconcile only verified matching refs using the retained rewrite map.
   No Spidarium files or refs were overwritten.
+
+## 2026-11-28 - Tile corner resizing and switch indicator
+
+- **Request and changes:** remove the Apple Home tile's misleading state dot
+  from the device and preview, and replace Appearance size selectors with
+  preview corner handles. Mouse, touch and keyboard resizing snap to grid
+  cells; top/left handles move the anchor. Overlap, page and 32-position
+  checks remain in force, and compact or non-grid layouts do not offer handles.
+- **Compatibility:** existing `spanCols`/`spanRows` and HomeKit identities are
+  retained; moving an anchor preserves the tile and displaced empty record.
+  Existing downgrade limitations for spans are unchanged. The new editor
+  requires its matching SD web resource; preserve older resources for rollback.
+- **Validation:** the local browser editor suite passed 7,379 checks across
+  2,520 layouts, including synthetic touch cancellation, all four corners,
+  overlap and boundary rejection, and save/reload. Browser mouse drags and
+  DevTools-emulated touch drag were also exercised; physical touch was not.
+  `python -m unittest discover -s tests -p test_ui_cache.py -v` passed one
+  test and `python -m unittest discover -s tests -p test_web_resources.py -v`
+  passed four. ESP-IDF 6.1 `reconfigure build` passed with a copy of the
+  0.7.15 production SDK configuration, HomeKit enabled; the final editor
+  and resource hashes matched. The 2,426,224-byte app leaves 0x1afa90 bytes
+  in a 4 MiB slot. This test build still identifies as 0.7.15, not a new release.
+- **Delivery and remaining:** no board was identified by serial inspection and
+  `goopad.local` did not resolve; no device data was touched, no firmware or SD
+  resource installed, and no device soak or physical behavior check performed.
+  Source commit/push to the GooPad product remote is planned; no binary
+  release is published. Identify the board and trusted HTTPS pin, verify its
+  recovery slot and configuration, install matching resources and a newly
+  versioned app-only build, then verify behavior and complete a five-minute
+  read-only soak before packaging and publishing a new release.

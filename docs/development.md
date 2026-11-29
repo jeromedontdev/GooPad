@@ -275,7 +275,9 @@ depends on the board:
   `await runGooPadEditorTests()` in the browser console. The suite uses
   synthetic layouts and mocked saves and refuses a live device URL. It covers
   UI/config behavior and scaled grid geometry, not the ESP32 renderer or
-  network stack. The browser preview is not pixel-identical to LVGL. In an automated
+  network stack. The browser preview is not pixel-identical to LVGL. Also
+  exercise real mouse/touch corner drags: the suite's synthetic pointer events
+  do not prove browser pointer capture or physical touch. In an automated
   runner, disable the `updateWidgetPreview` and `refreshMonitorPreview`
   background intervals before loading the page so periodic requests do not
   race the suite's fetch mocks. Leave gesture/debounce timeouts enabled.

@@ -1865,11 +1865,22 @@ not a complete historical changelog.
   a mouse corner drag enlarged a tile while the preview page stayed in place,
   and clicking outside deselected it while preserving its resized draft.
   This did not modify the device configuration.
+- **Initial 0.7.18 soak failed:** over 300.397 seconds it collected 13 samples,
+  nine errors and no reboots. Three pairs of status/diagnostic requests failed
+  during an approximately 80-second interval; after access returned, three
+  widget results reported `ESP_ERR_HTTP_CONNECT` with HTTP status 0. The
+  diagnostics do not identify their providers or the underlying cause. The
+  Windows network connectivity level also changed once during that interval;
+  that coincidence does not establish a cause. A later passive serial read
+  reported no panic, watchdog, brownout, Wi-Fi, TLS or timeout categories.
+  The only firmware-source differences from the passing 0.7.17 soak are the
+  application version and generated editor manifest; this does not explain
+  the interruption. Do not treat this first soak as passed.
 - **0.7.17 soak:** 300.192 seconds, 21 samples, zero errors and reboots.
   There were 33 PC network-lock timeouts, one PC memory-admission deferral,
   and one startup low-memory warning. Companion data was available in 20/21
   samples and no widget was deferred; PSRAM settled around 3.3–3.4 MB after
   startup. The saved configuration remained unchanged. These warning types
   were also seen in the preceding soak.
-- **Remaining:** complete the 0.7.18 device soak, and package and publish
-  only after validation.
+- **Remaining:** investigate the interruption, repeat the read-only soak, and
+  package and publish only after validation.

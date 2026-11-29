@@ -1697,12 +1697,27 @@ not a complete historical changelog.
   uptime. A read-only serial inspection verified the ESP32-S3, partition table,
   validated 0.7.15 active image and intact 0.7.14 recovery image; after the
   inspection reboot, certificate-pinned HTTPS reported connected, SD mounted
-  and the expected 480x480 display. No storage was erased or written.
+  and the expected 480x480 display. The inspection did not deliberately write
+  or erase flash; the normal reboot can update runtime records.
 - **Companion tests:** the global Python environment failed TLS tests because
   its pre-existing system-certificate injection changes server handshakes.
   All 47 tests passed in a fresh isolated Python 3.12 environment using
   standard TLS; no security checks were disabled.
-- **Status:** clean-source build, Companion packaging, app-only installation,
-  post-install validation and soak remain pending. No release or installation
-  is claimed by this preparation entry. The release link in README is for
-  the candidate and becomes valid only after publication.
+- **Build and packaging:** a clean archive of source commit `3e7f9ca` and
+  fresh defaults produced an ESP-IDF 6.1 0.7.16 image with the same SDK config
+  as 0.7.15. Its 2,426,384 bytes leave 1,767,920 bytes in the app slot; the
+  matching editor source and web archive hashes passed. The isolated Companion
+  package and installer passed ZIP CRC, source hash and Defender checks
+  (signature 1.463.512.0). The frozen old-updater/installer/restart test passed
+  for 300.06 seconds, 61 samples and zero errors, preserving fixture identity
+  and settings. `tests/Test-ReleasePackaging.ps1` passed. The packaged README
+  describes 0.7.16 as released, so rebuild
+  the distributables from the final source before any publication.
+- **Blocked:** no current separate backup of the device SD card was located;
+  the card is not mounted on this PC and the editor cannot back up all card
+  files. The user was unavailable to confirm a backup. No firmware or SD
+  resource was installed, no device soak ran and no release was published.
+  Obtain a complete SD backup and secure current configuration backup, then
+  recheck the active/recovery slots and pinned HTTPS before installing matching
+  resources and the app-only image. Verify the actual behavior and five-minute
+  device soak, rebuild final packages, and publish only after validation.

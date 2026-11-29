@@ -1,5 +1,16 @@
 # Storage layout and application-space ledger
 
+## 0.7.16 release candidate (2026-11-28)
+
+The ESP-IDF 6.1 build from source commit `3e7f9ca`, with fresh defaults,
+is **2,426,384 bytes**, leaving **1,767,920 bytes** in the 4 MiB app slot.
+Its SHA-256 is
+`6c006486bfdba5b664a03ddf6cf1297cd81950c3eeb0282cbdfffdd4d306746b`.
+The matching editor pack is `web-6852610c4962.gwp` (354,785 bytes, SHA-256
+`6852610c49625b67931b98da354795e54178ae2778d064e0797b2de733b4ba83`).
+This candidate is neither installed nor released; app-slot headroom is not
+runtime memory. See the [change log](change-log.md) for the delivery blocker.
+
 ## 0.7.12 editor development build (2026-11-28)
 
 The control redesign build is **2,425,328 bytes**, leaving **1,768,976 bytes**

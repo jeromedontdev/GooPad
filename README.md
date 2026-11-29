@@ -15,9 +15,9 @@ For maintainers: [architecture and code map](docs/architecture.md),
 
 The [latest GooPad release](https://github.com/jeromedontdev/GooPad/releases/latest)
 includes the application-only firmware, matching Windows Companion installer
-and portable ZIP, SD resources, notices and checksums. The development source
-also adds corner-drag tile resizing and removes the misleading Apple Home tile
-state indicator; see the release notes for the changes in each release.
+and portable ZIP, SD resources, notices and checksums. The source supports
+corner-drag tile resizing and omits the misleading Apple Home tile state
+indicator; see the release notes for the changes in each release.
 For configured devices, use the OTA image only; preserve configuration,
 HomeKit pairing and existing SD files. Install the matching SD resources
 before upgrading. See the release notes for validation and remaining latency
@@ -128,7 +128,7 @@ It uses the Companion pairing in Settings and opens HTTP(S) links in the PC's
 default browser. Existing website tiles keep working. Requests from GooPad
 validate HTTPS certificates.
 
-### Development display options
+### Display options
 
 - **About → Saved Images** shows thumbnails of uploaded icons, GIFs and screen backgrounds
   and deletes unused files. Images referenced by the saved layout or current
@@ -187,9 +187,8 @@ validate HTTPS certificates.
   battery gauge and shows **Battery unavailable**; hardware/backend support
   is required for an actual reading.
 
-These are development changes, not a published versioned binary release.
-See the [change log](docs/change-log.md) for the latest verified installation
-on the Guition on COM9 and validation status.
+See the release notes for features included in each version and the
+[change log](docs/change-log.md) for verified installation and validation.
 Circular-screen hardware and every newly configured widget have not been
 physically exercised. Firmware updates require the matching SD editor pack.
 Before downgrading, remove new

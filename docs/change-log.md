@@ -1828,7 +1828,8 @@ not a complete historical changelog.
   and tile editor to deselect. Draft edits remain in memory. Clicks in the
   tile editor and icon dialog retain selection, and an active upload still
   prevents changing tiles. Outside controls complete their native change
-  events before the editor rerenders.
+  events before the editor rerenders. The README distinguishes source
+  features from the contents of individual releases.
 - **Compatibility:** saved tile data and recovery behavior are unchanged;
   no migration is required. The earlier 0.7.16 NVS difference remains
   unexplained because its pre-update snapshot was not retained.

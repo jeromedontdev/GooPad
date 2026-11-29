@@ -1880,13 +1880,20 @@ not a complete historical changelog.
   samples, zero errors and reboots, 29 PC network-lock timeout warnings, 20/20
   available Companion snapshots and no deferred widgets. Minimum internal
   free/largest block were 29,943/16,384 bytes and minimum PSRAM was 3,312,852
-  bytes. Configuration remained unchanged. A longer observation is
-  underway because the preceding interruption remains unexplained.
+  bytes. Configuration remained unchanged.
+- **Extended 0.7.18 soak:** because the initial interruption remains
+  unexplained, a further 600.459-second read-only observation collected 40
+  samples, zero errors and reboots, 76 PC network-lock timeout warnings, 40/40
+  available Companion snapshots and no deferred widgets. Minimum internal
+  free/largest block were 28,959/16,384 bytes and minimum PSRAM was 3,279,512
+  bytes; sampled PSRAM remained around 3.3 MB. Configuration remained
+  unchanged. These observations do not establish the original cause.
 - **0.7.17 soak:** 300.192 seconds, 21 samples, zero errors and reboots.
   There were 33 PC network-lock timeouts, one PC memory-admission deferral,
   and one startup low-memory warning. Companion data was available in 20/21
   samples and no widget was deferred; PSRAM settled around 3.3–3.4 MB after
   startup. The saved configuration remained unchanged. These warning types
   were also seen in the preceding soak.
-- **Remaining:** complete extended observation, and package and publish only
-  after validation.
+- **Remaining:** package and publish the verified candidate, then verify the
+  published assets and update metadata. Actual physical HomeKit control after
+  the update has not been exercised by the automated tests.

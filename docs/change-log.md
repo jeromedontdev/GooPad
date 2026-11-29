@@ -1764,3 +1764,41 @@ not a complete historical changelog.
   the unidentified NVS difference and verify HomeKit before further device
   updates or publication. Complete production build and record the 0.7.16
   device soak separately; no release has been published.
+
+## 2026-11-28 - 0.7.16 read-only soak
+
+- **Validation:** after another read-only COM9 inspection and reboot, the
+  installed 0.7.16 image and 0.7.15 recovery image matched their verified
+  binaries. Pinned HTTPS reported the HomeKit bridge active, and the saved
+  configuration still matched the encrypted pre-update backup; neither check
+  proves paired-controller preservation. The 300.134-second read-only soak
+  collected 23 samples, zero errors and zero reboots. It recorded 42 network
+  deferrals: nine memory-admission warnings and 33 PC network-lock timeouts.
+  Minimum internal free/largest block were 26,679/7,680 bytes and minimum
+  PSRAM was 2,930,256 bytes. PSRAM dropped during startup, then remained around
+  3 MB in later samples. Configuration remained unchanged during the soak.
+  These warning types were also observed in the previous release's soak.
+- **Remaining:** the pre-update NVS comparison and paired-controller
+  preservation remain unresolved. The resize follow-up is not on the device;
+  do not publish or perform another device update until the storage difference
+  is investigated. The installed candidate already reports 0.7.16, so use a
+  newer version for a future release/update rather than shipping a different
+  image under the same version.
+
+## 2026-11-28 - Resize follow-up production build
+
+- **Build:** ESP-IDF 6.1 `reconfigure build` passed from a clean archive of
+  source commit `91a435f` using fresh defaults, with HomeKit and NVS block
+  devices enabled. The app is 2,426,384 bytes, leaving 1,767,920 bytes in
+  the 4 MiB slot. Its SHA-256 is
+  `27d56c632014fa18eb76af662f585c9af8708aab8356ecde917bdcb8c35db1b9`.
+  The embedded web digest and editor source matched the generated
+  `web-c0ec08eb388b.gwp` pack. This build still reports 0.7.16 and is a
+  development build only; it is not the installed 0.7.16 binary.
+- **Delivery:** source commit `91a435f` was pushed to the GooPad product
+  remote. The follow-up build was not installed or released. Git again
+  reported a permission-denied cleanup of an unrelated worktree directory.
+- **Remaining:** resolve the NVS/pairing verification blocker, increment the
+  version for the next candidate, rebuild and safely install it with its
+  matching resource, verify the changed behavior and soak, then package and
+  publish only after validation.

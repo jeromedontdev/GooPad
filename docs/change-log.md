@@ -1843,6 +1843,12 @@ not a complete historical changelog.
   immediately preceding encrypted snapshot. The user requested the changed
   deselection behavior after this deployment; 0.7.17 was not published.
   Version 0.7.18 is the new candidate and is not yet built or installed.
-- **Remaining:** complete the 0.7.17 soak, build and test 0.7.18 from committed
-  source, install app-only with its matching editor, verify behavior and
-  storage, run the device soak, and package and publish only after validation.
+- **0.7.17 soak:** 300.192 seconds, 21 samples, zero errors and reboots.
+  There were 33 PC network-lock timeouts, one PC memory-admission deferral,
+  and one startup low-memory warning. Companion data was available in 20/21
+  samples and no widget was deferred; PSRAM settled around 3.3–3.4 MB after
+  startup. The saved configuration remained unchanged. These warning types
+  were also seen in the preceding soak.
+- **Remaining:** build and test 0.7.18 from committed source, install app-only
+  with its matching editor, verify behavior and storage, run the device soak,
+  and package and publish only after validation.

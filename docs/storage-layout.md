@@ -1,5 +1,16 @@
 # Storage layout and application-space ledger
 
+## 0.7.18 release candidate (2026-11-29)
+
+The ESP-IDF 6.1 build from source commit `c6160ec`, with fresh defaults,
+is **2,426,384 bytes**, leaving **1,767,920 bytes** in the 4 MiB app slot.
+Its SHA-256 is
+`91b1ea74b86dd88c40a08e874938c4face28f9cd24873108cc9fa6c71fd47737`.
+The matching editor pack is `web-f65e80be7ae6.gwp` (355,471 bytes, SHA-256
+`f65e80be7ae6937559c0f647f61abf119363a0139c2bbfa26482aaac3e0f3e84`).
+App-slot headroom is not runtime memory. See the [change log](change-log.md)
+for installation, validation and release status.
+
 ## 0.7.16 release candidate (2026-11-28)
 
 The ESP-IDF 6.1 build from source commit `3e7f9ca`, with fresh defaults,
@@ -8,9 +19,9 @@ Its SHA-256 is
 `6c006486bfdba5b664a03ddf6cf1297cd81950c3eeb0282cbdfffdd4d306746b`.
 The matching editor pack is `web-6852610c4962.gwp` (354,785 bytes, SHA-256
 `6852610c49625b67931b98da354795e54178ae2778d064e0797b2de733b4ba83`).
-This candidate is installed on the COM9 device but not released; app-slot
+This candidate was installed on the COM9 device but not released; app-slot
 headroom is not runtime memory. See the [change log](change-log.md) for the
-unresolved post-update storage comparison.
+unresolved post-update storage comparison and subsequent installations.
 
 ## 0.7.12 editor development build (2026-11-28)
 

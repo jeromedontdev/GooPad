@@ -1842,13 +1842,21 @@ not a complete historical changelog.
   including the expected HomeKit firmware-version transition, against the
   immediately preceding encrypted snapshot. The user requested the changed
   deselection behavior after this deployment; 0.7.17 was not published.
-  Version 0.7.18 is the new candidate and is not yet built or installed.
+  Version 0.7.18 is the new candidate.
+- **0.7.18 build:** ESP-IDF 6.1 production `reconfigure build` passed from a
+  clean archive of source commit `c6160ec` with fresh defaults. HomeKit, NVS
+  block devices and PSRAM are enabled; hardware AES is disabled. The app uses
+  2,426,384 bytes and leaves 1,767,920 bytes in the 4 MiB slot. Its version,
+  matching editor digest and remaining build details are recorded in the
+  [storage ledger](storage-layout.md). Only documentation changed after that
+  source commit. The isolated Companion suite passed 47 tests, and the release
+  packaging tests passed.
 - **0.7.17 soak:** 300.192 seconds, 21 samples, zero errors and reboots.
   There were 33 PC network-lock timeouts, one PC memory-admission deferral,
   and one startup low-memory warning. Companion data was available in 20/21
   samples and no widget was deferred; PSRAM settled around 3.3–3.4 MB after
   startup. The saved configuration remained unchanged. These warning types
   were also seen in the preceding soak.
-- **Remaining:** build and test 0.7.18 from committed source, install app-only
-  with its matching editor, verify behavior and storage, run the device soak,
-  and package and publish only after validation.
+- **Remaining:** complete 0.7.18 installation and verify behavior and storage,
+  run the device soak, finish final Companion installer testing, and package
+  and publish only after validation.

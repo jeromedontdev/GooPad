@@ -62,7 +62,8 @@ Open **Icon & Graphic** and choose **Icon / Emoji**, **Font Awesome**, **Image**
 cards. Blank labels stay blank; the visual is enlarged and centered.
 The live preview is the editor's centerpiece: select any tile, including an
 empty slot, to edit it. Choose the button type at the top of its settings.
-Select **Done Editing** to deselect the tile without discarding draft changes.
+Click outside the preview and tile editor to deselect without discarding draft
+changes.
 The workspace navigation keeps Tiles, Settings and About available on desktop
 and mobile; the website theme is independent of the device theme.
 Grid positions, spacing and enlarged tile dimensions follow the device layout,

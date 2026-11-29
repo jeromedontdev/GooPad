@@ -1821,3 +1821,27 @@ not a complete historical changelog.
 - **Remaining:** build, validate, install and soak the new candidate; publish
   only if its own preservation and release checks pass. No 0.7.17 image has
   been installed or released at this entry.
+
+## 2026-11-29 - Outside-click tile deselection
+
+- **Request/changes:** replace Done Editing with clicking outside the preview
+  and tile editor to deselect. Draft edits remain in memory. Clicks in the
+  tile editor and icon dialog retain selection, and an active upload still
+  prevents changing tiles. Outside controls complete their native change
+  events before the editor rerenders.
+- **Compatibility:** saved tile data and recovery behavior are unchanged;
+  no migration is required. The earlier 0.7.16 NVS difference remains
+  unexplained because its pre-update snapshot was not retained.
+- **Validation:** the local editor suite passed 7,388 checks across 2,520
+  layouts. The web-resource suite passed four tests after regeneration of the
+  editor manifest; its initial run failed against the stale manifest.
+- **Delivery:** the previously prepared 0.7.17 app and matching editor were
+  installed app-only on COM9. A resumed serial inspection verified the active
+  0.7.17 image, 0.7.16 recovery image, primary NVS and protected records,
+  including the expected HomeKit firmware-version transition, against the
+  immediately preceding encrypted snapshot. The user requested the changed
+  deselection behavior after this deployment; 0.7.17 was not published.
+  Version 0.7.18 is the new candidate and is not yet built or installed.
+- **Remaining:** complete the 0.7.17 soak, build and test 0.7.18 from committed
+  source, install app-only with its matching editor, verify behavior and
+  storage, run the device soak, and package and publish only after validation.

@@ -35,6 +35,9 @@ globalThis.runGooPadEditorTests = async function () {
   check(document.querySelector("#cols").hidden&&document.querySelector("#screenLayout").hidden&&document.querySelector("#siteTheme").hidden,"Layout and website theme use native choice groups");
   choice("siteTheme","ocean").click();
   check(document.body.dataset.siteTheme==="ocean"&&localStorage.getItem("goopad-site-theme")==="ocean","Website theme choice retains browser persistence");
+  await new Promise(resolve=>setTimeout(resolve,0));
+  check(selectedTile===-1&&document.body.dataset.siteTheme==="ocean","Outside theme control changes theme and deselects the tile");
+  selectTile(0);
   choice("cols","2").click();
   check(cfg.cols===2&&choice("cols","2").checked,"Column choice updates the layout draft");
   choice("cols","3").click();
@@ -515,11 +518,17 @@ globalThis.runGooPadEditorTests = async function () {
    }finally{root.setPointerCapture=capture;root.hasPointerCapture=hasCapture;root.releasePointerCapture=release}
   }
   const beforeDeselect=JSON.stringify(cfg.macros);
-  pendingUploads=1;document.querySelector("#deselectTile").click();
+  document.querySelector('[data-tile="9"]').click();
+  check(selectedTile===9,"Clicking a preview tile keeps it selected after rerendering");
+  document.querySelector(".tile-editor").click();
+  check(selectedTile===9,"Clicking the tile editor keeps the selection");
+  document.querySelector("#faDialog").dispatchEvent(new MouseEvent("click",{bubbles:true}));
+  check(selectedTile===9,"Clicking the icon dialog keeps the selection");
+  pendingUploads=1;document.querySelector("header").click();await new Promise(resolve=>setTimeout(resolve,0));
   check(selectedTile===9,"An active upload prevents deselecting the tile");
   pendingUploads=0;
-  document.querySelector("#deselectTile").click();
-  check(selectedTile===-1&&document.querySelector("#deselectTile").hidden&&!document.querySelector(".resize-handle")&&!document.querySelector(".macro")&&JSON.stringify(cfg.macros)===beforeDeselect,"Done editing deselects the tile without changing the draft");
+  document.querySelector("header").click();await new Promise(resolve=>setTimeout(resolve,0));
+  check(selectedTile===-1&&!document.querySelector(".resize-handle")&&!document.querySelector(".macro")&&JSON.stringify(cfg.macros)===beforeDeselect,"Clicking outside deselects the tile without changing the draft");
   {
    const root=document.querySelector("#preview"),capture=root.setPointerCapture,hasCapture=root.hasPointerCapture,release=root.releasePointerCapture;
    root.setPointerCapture=()=>{};root.hasPointerCapture=()=>false;
@@ -758,6 +767,7 @@ globalThis.runGooPadEditorTests = async function () {
   globalThis.confirm=()=>false;
   let triggered=false;
   globalThis.fetch=async(url,options)=>url==="/api/trigger"?(triggered=true,new Response("{}")):fetchOriginal(url,options);
+  selectTile(0);
   await document.querySelector("[data-test-action]").onclick();
   check(!triggered,"Cancel prevents real saved action execution");
   globalThis.confirm=confirmOriginal;globalThis.fetch=fetchOriginal;

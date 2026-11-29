@@ -13,11 +13,11 @@ For maintainers: [architecture and code map](docs/architecture.md),
 
 ## Current release
 
-[GooPad 0.7.15](https://github.com/jeromedontdev/GooPad/releases/tag/v0.7.15)
+The [latest GooPad release](https://github.com/jeromedontdev/GooPad/releases/latest)
 includes the application-only firmware, matching Windows Companion installer
 and portable ZIP, SD resources, notices and checksums. The development source
 also adds corner-drag tile resizing and removes the misleading Apple Home tile
-state indicator; these changes are not in 0.7.15.
+state indicator; see the release notes for the changes in each release.
 For configured devices, use the OTA image only; preserve configuration,
 HomeKit pairing and existing SD files. Install the matching SD resources
 before upgrading. See the release notes for validation and remaining latency
@@ -62,6 +62,7 @@ Open **Icon & Graphic** and choose **Icon / Emoji**, **Font Awesome**, **Image**
 cards. Blank labels stay blank; the visual is enlarged and centered.
 The live preview is the editor's centerpiece: select any tile, including an
 empty slot, to edit it. Choose the button type at the top of its settings.
+Select **Done Editing** to deselect the tile without discarding draft changes.
 The workspace navigation keeps Tiles, Settings and About available on desktop
 and mobile; the website theme is independent of the device theme.
 Grid positions, spacing and enlarged tile dimensions follow the device layout,

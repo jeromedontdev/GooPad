@@ -8,8 +8,9 @@ Its SHA-256 is
 `6c006486bfdba5b664a03ddf6cf1297cd81950c3eeb0282cbdfffdd4d306746b`.
 The matching editor pack is `web-6852610c4962.gwp` (354,785 bytes, SHA-256
 `6852610c49625b67931b98da354795e54178ae2778d064e0797b2de733b4ba83`).
-This candidate is neither installed nor released; app-slot headroom is not
-runtime memory. See the [change log](change-log.md) for the delivery blocker.
+This candidate is installed on the COM9 device but not released; app-slot
+headroom is not runtime memory. See the [change log](change-log.md) for the
+unresolved post-update storage comparison.
 
 ## 0.7.12 editor development build (2026-11-28)
 

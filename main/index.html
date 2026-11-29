@@ -109,7 +109,7 @@ main{max-width:1440px;padding:0 32px 72px}
 .stage>p.hint:not(.stage-intro){max-width:430px;margin:12px auto 0;text-align:center}
 .layout-settings{margin-top:24px;padding-top:18px}.layout-settings summary{font-size:13px}
 #save{margin-top:20px;padding:13px}
-.tile-editor{min-height:300px}.tile-editor>h2{padding-bottom:18px;margin:0 0 20px;border-bottom:1px solid var(--line)}
+.tile-editor{min-height:300px}.tile-editor>h2{padding-bottom:18px;margin:0 0 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
 .tile-editor #macros>.empty-state{min-height:210px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;max-width:310px;margin:0 auto;color:var(--muted)}
 .empty-state::before{content:"";width:48px;height:48px;margin-bottom:18px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(90deg,transparent 47%,var(--line) 47% 53%,transparent 53%),linear-gradient(transparent 47%,var(--line) 47% 53%,transparent 53%),var(--button)}
 .tile-action{background:var(--bg)}.tile-section,.tile-action{border-color:var(--line)}.tile-section summary:hover{background:var(--button);border-radius:13px}
@@ -156,7 +156,7 @@ select:not([hidden]):hover{border-color:var(--accent)}select:not([hidden]):disab
 <div class="field wide"><label><input id="hideEmptyTiles" type="checkbox"> Hide Empty Tiles (keep positions)</label><span class="hint">Empty boxes disappear on the device and preview. Their spaces stay selectable here for editing or dropping a tile.</span></div>
 <div class="field wide"><label><input id="hideUnconfigured" type="checkbox"> Compact Configured Tiles (remove empty positions)</label></div>
 </div></details><button class="primary" id="save">Save to Device</button><p id="saveStatus" class="save-status" role="status" aria-live="polite"></p></section>
-<section class="panel tile-editor"><h2>Edit Tile</h2><div id="macros"></div></section>
+<section class="panel tile-editor"><h2>Edit Tile <button id="deselectTile" type="button" hidden>Done Editing</button></h2><div id="macros"></div></section>
 </div></div>
 <div id="settingsView" class="hidden"><div class="layout">
 <section class="panel"><h2>Device Settings</h2><div class="fields">
@@ -214,9 +214,10 @@ function emptyMacro(){return {name:"",icon:"",iconSource:"emoji",emojiRender:"im
 function ensureTile(index){while(cfg.macros.length<=index)cfg.macros.push(emptyMacro())}
 function selectTile(index){
  if(pendingUploads||faBusy)return msg("Wait for the current upload to finish before changing tiles.",true);
- if(index<0||index>=32)return;
- ensureTile(index);selectedTile=index;render()
+ if(index< -1||index>=32)return;
+ if(index>=0)ensureTile(index);selectedTile=index;render()
 }
+$("#deselectTile").onclick=()=>selectTile(-1);
 function scrollToTile(index){
  const preview=$("#preview"),button=preview.querySelector(`[data-tile="${index}"]`);
  if(button)scrollPreviewPage(Array.from(preview.children).indexOf(button.closest(".preview-page")));
@@ -577,6 +578,7 @@ function organizeTileEditor(card,openSections,mode){
 }
 function render(){
  // Only the selected tile gets editing controls; cfg remains the shared draft.
+ $("#deselectTile").hidden=selectedTile<0;
  $("#screenLayout").querySelectorAll("[data-legacy-layout]").forEach(option=>option.remove());
  if(cfg.screenLayout==="arc"){const option=new Option("Arched Ring (existing)",cfg.screenLayout);option.dataset.legacyLayout="";$("#screenLayout").append(option)}
  $("#screenLayout").value=cfg.screenLayout||"grid";$("#showBattery").checked=cfg.showBattery===true;
@@ -1741,7 +1743,7 @@ $("#preview").addEventListener("scrollend",updatePreviewDots);
 {
  const previewElement=$("#preview");let drag=null,suppressClick=false;
  previewElement.addEventListener("pointerdown",event=>{
-  if(event.pointerType!=="mouse"||event.button!==0||event.target.closest("[data-tile]"))return;
+  if(event.pointerType!=="mouse"||event.button!==0||event.target.closest("[data-tile],.resize-handle"))return;
   drag={id:event.pointerId,x:event.clientX,scrollLeft:previewElement.scrollLeft,moved:false};
  });
  previewElement.addEventListener("pointermove",event=>{

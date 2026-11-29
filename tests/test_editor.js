@@ -500,6 +500,38 @@ globalThis.runGooPadEditorTests = async function () {
   check(selectedTile===0&&cfg.macros[0].spanCols===2&&cfg.macros[0].spanRows===2,"Both remaining corners resize the intended edges");
   reset({cols:3,rows:3,pageCount:1,macros:[make(0)],hideUnconfigured:true});selectTile(0);
   check(!document.querySelector(".resize-handle"),"Compact layouts do not offer resize handles");
+  reset({cols:3,rows:3,pageCount:2,macros:[...Array.from({length:9},emptyMacro),make(9)]});selectTile(9);scrollPreviewPage(1);
+  {
+   const root=document.querySelector("#preview"),capture=root.setPointerCapture,hasCapture=root.hasPointerCapture,release=root.releasePointerCapture;
+   root.setPointerCapture=()=>{};root.hasPointerCapture=()=>false;
+   try{
+    const handle=root.querySelector('[data-corner="se"]'),bounds=handle.getBoundingClientRect(),page=handle.closest(".preview-page").getBoundingClientRect();
+    const x=bounds.left+bounds.width/2,y=bounds.top+bounds.height/2,stepX=(gridCellSize(3,3).width+8)*page.width/deviceDisplay.width,scroll=root.scrollLeft;
+    const pointer=(type,target,px)=>target.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:43,pointerType:"mouse",button:0,clientX:px,clientY:y}));
+    pointer("pointerdown",handle,x);pointer("pointermove",root,x+stepX);
+    check(root.scrollLeft===scroll&&!root.classList.contains("dragging"),"Mouse resizing does not drag the preview page");
+    pointer("pointerup",root,x+stepX);
+    check(currentPreviewPage()===1&&cfg.macros[9].spanCols===2,"Mouse resizing preserves the current page and changes the tile size");
+   }finally{root.setPointerCapture=capture;root.hasPointerCapture=hasCapture;root.releasePointerCapture=release}
+  }
+  const beforeDeselect=JSON.stringify(cfg.macros);
+  pendingUploads=1;document.querySelector("#deselectTile").click();
+  check(selectedTile===9,"An active upload prevents deselecting the tile");
+  pendingUploads=0;
+  document.querySelector("#deselectTile").click();
+  check(selectedTile===-1&&document.querySelector("#deselectTile").hidden&&!document.querySelector(".resize-handle")&&!document.querySelector(".macro")&&JSON.stringify(cfg.macros)===beforeDeselect,"Done editing deselects the tile without changing the draft");
+  {
+   const root=document.querySelector("#preview"),capture=root.setPointerCapture,hasCapture=root.hasPointerCapture,release=root.releasePointerCapture;
+   root.setPointerCapture=()=>{};root.hasPointerCapture=()=>false;
+   try{
+    const scroll=root.scrollLeft,page=root.children[1],x=page.getBoundingClientRect().left;
+    const pointer=(type,target,px)=>target.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:44,pointerType:"mouse",button:0,clientX:px}));
+    pointer("pointerdown",page,x);pointer("pointermove",root,x+root.clientWidth/2);
+    check(root.scrollLeft<scroll&&root.classList.contains("dragging"),"Dragging empty preview space still moves the page");
+    pointer("pointerup",root,x+root.clientWidth/2);
+    root.dispatchEvent(new MouseEvent("click",{bubbles:true}));
+   }finally{root.setPointerCapture=capture;root.hasPointerCapture=hasCapture;root.releasePointerCapture=release}
+  }
   reset({cols:3,rows:3,pageCount:1,macros:[make(0)]});selectTile(0);
   {
    const root=document.querySelector("#preview"),capture=root.setPointerCapture,hasCapture=root.hasPointerCapture,release=root.releasePointerCapture;

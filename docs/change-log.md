@@ -1732,3 +1732,35 @@ not a complete historical changelog.
 - **Remaining:** the separate full SD-card backup is still unavailable.
   Installation, device soak and publication remain blocked; no application or
   SD resource was installed.
+
+## 2026-11-28 - 0.7.16 installation and resize follow-up
+
+- **Deployment:** the user approved proceeding without a separate SD backup.
+  COM9 was reidentified; its partition table, validated 0.7.15 active image,
+  0.7.14 recovery image, certificate-pinned HTTPS and encrypted configuration
+  backup were verified. App-only OTA installed 0.7.16 and the matching web
+  resource; the served editor matched source and the configuration matched
+  the backup. The installed image and 0.7.15 recovery image were verified.
+  No NVS, SD or OTA metadata was deliberately erased.
+- **Unresolved storage check:** the post-update primary NVS logical comparison
+  detected a difference. The deployment helper exited without retaining the
+  pre-update or post-update snapshots or identifying the changed record; the
+  cause and effect cannot be established from that comparison. It stopped
+  before comparing protected HomeKit records. A later encrypted post-update
+  storage baseline was retained locally, but cannot reconstruct the missing
+  pre-update baseline. Do not treat pairing preservation as verified.
+- **Follow-up:** the user reported that resizing also moves the preview page
+  and that there was no way to deselect a tile. The editor now excludes resize
+  handles from mouse page dragging and offers **Done Editing**, preserving the
+  draft and the existing upload guard. A local browser regression reproduced
+  the page movement before the fix; after it, 7,384 checks across 2,520 layouts
+  passed, including resize, page dragging and deselection. A real mouse drag
+  kept page 2 stationary and resized the tile; Done Editing deselected it.
+  `python -m unittest discover -s tests -p test_web_resources.py -v` passed
+  four tests after regenerating the tracked web manifest. Its first run failed
+  against the stale manifest. Saved tile formats and downgrade limits are
+  unchanged.
+- **Remaining:** the follow-up editor is not installed on the device. Investigate
+  the unidentified NVS difference and verify HomeKit before further device
+  updates or publication. Complete production build and record the 0.7.16
+  device soak separately; no release has been published.

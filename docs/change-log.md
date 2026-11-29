@@ -1894,6 +1894,14 @@ not a complete historical changelog.
   samples and no widget was deferred; PSRAM settled around 3.3–3.4 MB after
   startup. The saved configuration remained unchanged. These warning types
   were also seen in the preceding soak.
-- **Remaining:** package and publish the verified candidate, then verify the
-  published assets and update metadata. Actual physical HomeKit control after
-  the update has not been exercised by the automated tests.
+- **Publication:** published [v0.7.18](https://github.com/jeromedontdev/GooPad/releases/tag/v0.7.18)
+  as latest with tag at source commit `c4e3722`. All eight published assets
+  were downloaded and their SHA-256 digests matched the verified local files;
+  the draft assets and GitHub metadata also matched. The device update check
+  reported version 0.7.18 and no update available. An older-version Companion
+  update caller accepted the published installer metadata and matching digest.
+  The source and this delivery record are pushed to the GooPad product remote.
+- **Remaining:** the initial 0.7.18 interruption and the earlier 0.7.16 NVS
+  difference remain unexplained. Actual physical HomeKit control after the
+  update has not been exercised by the automated tests. Windows packages are
+  unsigned.

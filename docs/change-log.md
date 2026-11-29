@@ -1850,7 +1850,11 @@ not a complete historical changelog.
   matching editor digest and remaining build details are recorded in the
   [storage ledger](storage-layout.md). Only documentation changed after that
   source commit. The isolated Companion suite passed 47 tests, and the release
-  packaging tests passed.
+  packaging tests passed. The final Companion portable ZIP passed CRC and
+  source comparisons; the package, ZIP and installer passed Defender scans
+  (signatures `1.463.512.0`, engine `1.1.26100.4`). The actual frozen legacy
+  updater/installer/restart chain passed 61 samples in 300.03 seconds with zero
+  errors and preserved its test configuration and identity.
 - **0.7.18 installation:** after reidentifying COM9 and verifying pinned HTTPS,
   the 0.7.17 active image, 0.7.16 recovery image and retained encrypted
   storage baseline, app-only OTA installed 0.7.18 and its matching editor.
@@ -1867,5 +1871,5 @@ not a complete historical changelog.
   samples and no widget was deferred; PSRAM settled around 3.3–3.4 MB after
   startup. The saved configuration remained unchanged. These warning types
   were also seen in the preceding soak.
-- **Remaining:** complete the 0.7.18 device soak and final Companion installer
-  testing, and package and publish only after validation.
+- **Remaining:** complete the 0.7.18 device soak, and package and publish
+  only after validation.

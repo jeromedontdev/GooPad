@@ -1721,3 +1721,14 @@ not a complete historical changelog.
   recheck the active/recovery slots and pinned HTTPS before installing matching
   resources and the app-only image. Verify the actual behavior and five-minute
   device soak, rebuild final packages, and publish only after validation.
+
+## 2026-11-28 - 0.7.16 configuration backup
+
+- **Progress:** reverified COM9's active 0.7.15 image, 0.7.14 recovery slot
+  and pinned HTTPS after a read-only serial inspection. Saved the current
+  configuration as a Windows-user-bound DPAPI-encrypted local session backup
+  and verified its decrypt/compare round trip. It contains neither SD assets
+  nor HomeKit pairing data.
+- **Remaining:** the separate full SD-card backup is still unavailable.
+  Installation, device soak and publication remain blocked; no application or
+  SD resource was installed.

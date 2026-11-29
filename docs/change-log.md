@@ -1687,3 +1687,22 @@ not a complete historical changelog.
   recovery slot and configuration, install matching resources and a newly
   versioned app-only build, then verify behavior and complete a five-minute
   read-only soak before packaging and publishing a new release.
+
+## 2026-11-28 - 0.7.16 delivery preparation
+
+- **Request:** install the tile-resizing and indicator changes on COM9 and
+  publish a release. Firmware and Companion version fields are set to 0.7.16
+  for a matching candidate; saved configuration and pairing formats are unchanged.
+- **Preflight:** the COM9 GooPad serial diagnostic reported over ten hours of
+  uptime. A read-only serial inspection verified the ESP32-S3, partition table,
+  validated 0.7.15 active image and intact 0.7.14 recovery image; after the
+  inspection reboot, certificate-pinned HTTPS reported connected, SD mounted
+  and the expected 480x480 display. No storage was erased or written.
+- **Companion tests:** the global Python environment failed TLS tests because
+  its pre-existing system-certificate injection changes server handshakes.
+  All 47 tests passed in a fresh isolated Python 3.12 environment using
+  standard TLS; no security checks were disabled.
+- **Status:** clean-source build, Companion packaging, app-only installation,
+  post-install validation and soak remain pending. No release or installation
+  is claimed by this preparation entry. The release link in README is for
+  the candidate and becomes valid only after publication.

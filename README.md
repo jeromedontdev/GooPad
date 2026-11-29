@@ -13,10 +13,10 @@ For maintainers: [architecture and code map](docs/architecture.md),
 
 ## Current release
 
-[GooPad 0.7.13](https://github.com/jeromedontdev/GooPad/releases/tag/v0.7.13)
+[GooPad 0.7.16](https://github.com/jeromedontdev/GooPad/releases/tag/v0.7.16)
 includes the application-only firmware, matching Windows Companion installer
-and portable ZIP, SD resources, notices and checksums. It includes the editor
-redesign and expanded tile, appearance, layout and widget options.
+and portable ZIP, SD resources, notices and checksums. It adds corner-drag tile
+resizing and removes the misleading Apple Home tile state indicator.
 For configured devices, use the OTA image only; preserve configuration,
 HomeKit pairing and existing SD files. Install the matching SD resources
 before upgrading. See the release notes for validation and remaining latency

@@ -1802,3 +1802,22 @@ not a complete historical changelog.
   version for the next candidate, rebuild and safely install it with its
   matching resource, verify the changed behavior and soak, then package and
   publish only after validation.
+
+## 2026-11-28 - 0.7.17 release preparation
+
+- **Request:** install and release the resize follow-up despite the previously
+  reported unresolved post-update storage comparison.
+- **Investigation:** the retained post-0.7.16 primary NVS snapshot contains
+  application, PHY and Wi-Fi records; PHY calibration records have erased
+  historical entries. This does not identify which record changed during the
+  earlier update. The protected snapshot contains HomeKit controller records,
+  but without the lost pre-update snapshot their prior state cannot be proved.
+  The earlier discrepancy remains unexplained, not a verified benign change.
+- **Preparation:** firmware and Companion versions advance to 0.7.17, avoiding
+  a different release image with the same version as the installed candidate.
+  Before a new update, compare fresh primary and protected storage to the
+  retained 0.7.16 baseline, then preserve and compare a fresh pre-update
+  snapshot across the upgrade; stop on unexpected differences.
+- **Remaining:** build, validate, install and soak the new candidate; publish
+  only if its own preservation and release checks pass. No 0.7.17 image has
+  been installed or released at this entry.

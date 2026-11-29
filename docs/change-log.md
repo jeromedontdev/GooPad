@@ -1851,12 +1851,21 @@ not a complete historical changelog.
   [storage ledger](storage-layout.md). Only documentation changed after that
   source commit. The isolated Companion suite passed 47 tests, and the release
   packaging tests passed.
+- **0.7.18 installation:** after reidentifying COM9 and verifying pinned HTTPS,
+  the 0.7.17 active image, 0.7.16 recovery image and retained encrypted
+  storage baseline, app-only OTA installed 0.7.18 and its matching editor.
+  The served editor matched committed source. Active and 0.7.17 recovery
+  images, unchanged saved configuration, primary NVS and protected records
+  were checked; the HomeKit firmware-version transition was as expected.
+  A local browser exercised the device-served editor with a synthetic draft:
+  a mouse corner drag enlarged a tile while the preview page stayed in place,
+  and clicking outside deselected it while preserving its resized draft.
+  This did not modify the device configuration.
 - **0.7.17 soak:** 300.192 seconds, 21 samples, zero errors and reboots.
   There were 33 PC network-lock timeouts, one PC memory-admission deferral,
   and one startup low-memory warning. Companion data was available in 20/21
   samples and no widget was deferred; PSRAM settled around 3.3–3.4 MB after
   startup. The saved configuration remained unchanged. These warning types
   were also seen in the preceding soak.
-- **Remaining:** complete 0.7.18 installation and verify behavior and storage,
-  run the device soak, finish final Companion installer testing, and package
-  and publish only after validation.
+- **Remaining:** complete the 0.7.18 device soak and final Companion installer
+  testing, and package and publish only after validation.

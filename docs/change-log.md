@@ -1876,11 +1876,17 @@ not a complete historical changelog.
   The only firmware-source differences from the passing 0.7.17 soak are the
   application version and generated editor manifest; this does not explain
   the interruption. Do not treat this first soak as passed.
+- **Repeat 0.7.18 soak:** the following 300.486-second read-only run had 20
+  samples, zero errors and reboots, 29 PC network-lock timeout warnings, 20/20
+  available Companion snapshots and no deferred widgets. Minimum internal
+  free/largest block were 29,943/16,384 bytes and minimum PSRAM was 3,312,852
+  bytes. Configuration remained unchanged. A longer observation is
+  underway because the preceding interruption remains unexplained.
 - **0.7.17 soak:** 300.192 seconds, 21 samples, zero errors and reboots.
   There were 33 PC network-lock timeouts, one PC memory-admission deferral,
   and one startup low-memory warning. Companion data was available in 20/21
   samples and no widget was deferred; PSRAM settled around 3.3–3.4 MB after
   startup. The saved configuration remained unchanged. These warning types
   were also seen in the preceding soak.
-- **Remaining:** investigate the interruption, repeat the read-only soak, and
-  package and publish only after validation.
+- **Remaining:** complete extended observation, and package and publish only
+  after validation.

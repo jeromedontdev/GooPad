@@ -1681,7 +1681,8 @@ not a complete historical changelog.
 - **Delivery and remaining:** no board was identified by serial inspection and
   `goopad.local` did not resolve; no device data was touched, no firmware or SD
   resource installed, and no device soak or physical behavior check performed.
-  Source commit/push to the GooPad product remote is planned; no binary
+  Source commit `f747192` was pushed to the GooPad product remote; Git also
+  reported a permission-denied cleanup of `.git/worktrees/source`. No binary
   release is published. Identify the board and trusted HTTPS pin, verify its
   recovery slot and configuration, install matching resources and a newly
   versioned app-only build, then verify behavior and complete a five-minute

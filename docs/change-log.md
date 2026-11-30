@@ -1956,3 +1956,44 @@ not a complete historical changelog.
 - **Local tests:** `C:\Temp\GooPad-0716-test-venv\Scripts\python.exe -m
   unittest discover -s tests -p test_companion.py` passed 47 tests, and
   `.\tests\Test-ReleasePackaging.ps1` passed with mock flash artifacts.
+
+## 2026-11-29 - 0.7.19 build and blocked installation
+
+- **Request/changes:** build, install on COM9, and release the preview fixes and
+  optional Font Awesome icon gradients. The candidate introduces no storage
+  migration; older firmware ignores the gradient field.
+- **Build:** a fresh-default ESP-IDF 6.1 production build from `fe48a3d` passed,
+  using HomeKit, NVS block-device storage, PSRAM, compressed fonts and complex
+  gradients; hardware AES is disabled. The application and editor digest,
+  4 MiB slot usage and headroom are recorded in [storage-layout.md](storage-layout.md).
+  The committed source was pushed to the GooPad product remote.
+- **Packaging:** the matching Companion directory, ZIP and unsigned installer
+  built successfully; the ZIP CRC passed. Defender scans of all three completed
+  with no recent detections (signatures `1.463.529.0`, engine `1.1.26100.4`).
+  An SD bundle was prepared and its CRC, current and recovery editor hashes,
+  compiled resource hashes and editor manifest were verified; it is not released.
+- **Companion validation:** `tests/companion_installer_smoke.py` exercised the
+  packaged app through an isolated frozen legacy updater and test installer,
+  then its startup copy. The 300.02-second run passed 61 samples with zero
+  errors and preserved the fixture configuration and TLS identity. It did not
+  install or modify the user's Companion.
+- **Device preflight:** COM9 matched the ESP32-S3 and expected partition table;
+  the validated 0.7.18 active image and 0.7.17 recovery image matched their
+  known binaries. The retained protected-storage ownership and HomeKit records
+  matched; the saved configuration record had been edited since the older
+  baseline. A subsequent comparison also found a changed primary NVS `phy/cal_data`
+  record. The retained snapshots show that record was unchanged across the
+  0.7.18 OTA, then changed before this update; its type and 1,904-byte size
+  remained the same. ESP-IDF can rewrite this calibration record, but the reason
+  for this change was not observed. Preflight stopped before OTA instead of
+  ignoring it, and retained an encrypted current-storage snapshot.
+- **Observed state/remaining:** after the read-only inspections and resets,
+  certificate-pinned HTTPS still reported 0.7.18, the live saved configuration
+  matched the encrypted snapshot, and the HomeKit bridge was active. No firmware
+  or SD resource was uploaded; 0.7.19 was not physically validated, soaked or
+  released. Investigate the calibration change and re-establish an exact fresh
+  storage baseline before installation. Verify the actual display behavior and
+  complete the five-minute device soak before publication. No existing tile uses
+  an icon gradient; physical gradient validation needs a user-applied gradient or
+  specific permission for a temporary configuration change. The earlier 0.7.16
+  NVS discrepancy and first 0.7.18 soak interruption remain unexplained.

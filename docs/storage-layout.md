@@ -8,8 +8,9 @@ Its SHA-256 is
 `d5c97cddefa4cb5c9567c08d9e60247239e6a3d7e6d5543b5cbd5b3fb162f18c`.
 The matching editor pack is `web-234fba576854.gwp` (361,575 bytes, SHA-256
 `234fba5768540f4949199f8d8e31a31ca1c6826e005e5847586cb68515b6466a`).
-App-slot headroom is not runtime memory. This candidate was not installed or
-released; see the [change log](change-log.md) for the storage preflight blocker.
+App-slot headroom is not runtime memory. The app-only image was installed on
+COM9 with 0.7.18 retained for recovery; it has not been released. See the
+[change log](change-log.md) for validation and remaining limitations.
 
 ## 0.7.18 release candidate (2026-11-29)
 

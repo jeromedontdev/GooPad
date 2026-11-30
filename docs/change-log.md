@@ -1997,3 +1997,45 @@ not a complete historical changelog.
   an icon gradient; physical gradient validation needs a user-applied gradient or
   specific permission for a temporary configuration change. The earlier 0.7.16
   NVS discrepancy and first 0.7.18 soak interruption remain unexplained.
+
+## 2026-11-29 - 0.7.19 installation and soak
+
+- **Preflight follow-up:** a fresh comparison after reboot again found only
+  `phy/cal_data` changed in primary NVS; protected records and ownership were
+  identical. Redacted serial boot diagnostics confirmed that ESP-IDF reported
+  saving PHY calibration data due to a checksum failure or outdated calibration
+  data; it did not report a failure to load the record. This identifies the
+  writer and trigger category, not which underlying cause applied. The comparison
+  explicitly validated the calibration record's type and size and required all
+  other primary and protected records to match. Encrypted immediate pre-update
+  storage and configuration snapshots were retained.
+- **Installation:** certificate-pinned HTTPS uploaded only the 0.7.19 app and
+  its matching editor resource. The served editor matched committed source.
+  Active 0.7.19 and recovery 0.7.18 images, the unchanged saved configuration,
+  active HomeKit bridge, protected pairing and ownership records, and the expected
+  HomeKit firmware-version and configuration-counter transition were verified.
+  The primary NVS comparison found no differences, including PHY calibration,
+  across the update. No NVS or SD data was deliberately erased or formatted;
+  the OTA selector was updated normally.
+- **Editor validation:** a local browser exercised the device-served editor
+  with a synthetic draft and no device API proxy. The Font Awesome gradient
+  controls and horizontal preview, classic icon centering and scaled caption
+  size passed; the live configuration was not changed. This does not verify
+  rendering on the physical display.
+- **Device soak:** the 300-second certificate-pinned, read-only run collected
+  20 samples, zero errors and reboots, 40 PC network-lock timeout warnings
+  (`type=2`, `result=263`, `detail=4`), 20/20 available Companion snapshots
+  and no deferred widgets. The 0.7.18 repeat had the same warning type, with
+  29 warnings. Internal free memory was 36,291 to 38,683 bytes; minimum PSRAM
+  was 3,263,904 bytes. The saved configuration remained unchanged.
+- **Packaging/delivery:** eight release assets were prepared with matching
+  firmware, SD resources, notices, Companion ZIP and installer, build metadata
+  and checksums; every Companion ZIP file matched the scanned package.
+  The application is installed but the release has not been published.
+- **Remaining:** the existing device configuration has no gradient icon, so
+  physical gradient rendering and visual preview-to-display comparison remain
+  unverified. A user-applied gradient or specific approval for a temporary
+  configuration change is needed before physical validation and release.
+  Refresh build-input metadata and checksums from the final release commit before
+  publication. The previous 0.7.16 NVS discrepancy and initial 0.7.18 soak
+  interruption remain unexplained; Windows Companion packages are unsigned.

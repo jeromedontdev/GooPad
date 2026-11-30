@@ -245,14 +245,16 @@ The display has Midnight, Ocean, Forest, Light, Slate, Violet, Ember, Berry,
 Teal, and Black palettes, custom background colors, and per-macro font colors and
 rounded, square, circle, pill, or soft-corner tile shapes. Up to 32 macros are stored locally;
 grid size controls how many appear on each page. Each macro can choose an
-outline color or remove its outline. Action tiles also support a custom
-two-color vertical gradient and three icon/image sizes; set both colors alike
-for a solid tile. GIFs set to fill the tile ignore the visual-size setting.
+outline color or remove its outline. Custom tile gradients have two to six
+stops and vertical, horizontal or circular direction; match the colors for a
+solid tile. GIFs set to fill the tile ignore the visual-size setting.
 **Icon color** independently tints built-in symbols and Font Awesome icons.
-For Font Awesome, enable **Gradient on Font Awesome icon** and choose two
-colors and a vertical or horizontal direction. The gradient takes precedence
-over icon color; disabling it restores the prior tint. Older firmware ignores
-the gradient and displays the original icon or tint.
+For Font Awesome, use the icon gradient's two to six color stops and choose
+vertical, horizontal or circular direction; no enable checkbox is needed.
+**Use Icon Color** removes the gradient. An optional icon outline has a color
+and width of one to four device pixels. Older firmware 0.7.19 rejects the new
+gradient format, so remove it or restore a compatible configuration before
+downgrading; older releases may ignore the new effects.
 Full-color emoji, uploaded images and GIFs retain their original colors. Use
 **Use default color** to restore the previous appearance.
 Existing page-navigation tiles continue to work until cleared or changed, but
@@ -346,8 +348,10 @@ remains. Text contrast depends on the visual.
 Each tile can choose a bundled font, label
 size, alignment, decoration, and letter spacing; widgets also have a separate
 reading size. Fonts fit down to available space in discrete device sizes.
-Goo Script, Pacifico, Goo Terminal, and Goo Rounded use bundled browser previews;
-other browser previews use approximate system fonts. The additional font subsets
+Goo Script, Pacifico, Goo Terminal, Goo Rounded, Acme, Bangers, Patrick Hand,
+Press Start 2P and Space Mono use bundled browser previews; other browser
+previews use approximate system fonts. Browser wrapping and glyph metrics may
+still differ from the display. The additional font subsets
 include ASCII and the degree symbol; other glyphs fall back to Montserrat when
 available. Goo Sans, Goo Serif, Goo Display and Goo Script are bitmap subsets
 derived from Lato, Bree Serif, Abril Fatface and Lobster, respectively. Goo

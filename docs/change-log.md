@@ -2039,3 +2039,28 @@ not a complete historical changelog.
   Refresh build-input metadata and checksums from the final release commit before
   publication. The previous 0.7.16 NVS discrepancy and initial 0.7.18 soak
   interruption remain unexplained; Windows Companion packages are unsigned.
+
+## 2026-11-30 - Preview and icon gradient follow-up
+
+- **Request/changes:** align widget icons and text fitting with the device;
+  replace the two-color icon gradient checkbox with the tile-style two-to-six
+  stop editor, three directions and an optional Font Awesome icon outline.
+  Existing two-color icon gradients remain readable. The new multi-stop format
+  is rejected by 0.7.19; remove it or restore a compatible configuration before
+  downgrade. Rendering uses RAM only and does not rewrite SD assets.
+- **Prior device observation:** the separate 600-second read-only 0.7.19 soak
+  reported 43 samples, zero errors or reboots, 77 existing PC network-lock
+  warnings, minimum internal free memory 29,079 bytes and minimum PSRAM
+  3,202,860 bytes; the saved configuration remained unchanged. This predates
+  the current changes.
+- **Validation:** the local editor suite passed 7,406 checks across 2,520
+  layouts; native icon gradient/outline and shared gradient/layout tests passed.
+  The web-resource test initially failed against the stale generated manifest;
+  after reconfiguration regenerated it, all four tests passed. Companion tests
+  passed 47 cases and the release-packaging mock passed. A production ESP-IDF
+  6.1 reconfigure/build passed with the intended SDK settings; image and editor
+  sizes and hashes are in [storage-layout.md](storage-layout.md).
+- **Delivery:** the matching Companion directory, ZIP and unsigned installer
+  were built and Defender-scanned. Installation, the new-device soak, frozen
+  updater test and publication remain pending. No physical gradient or outline
+  has yet been verified.

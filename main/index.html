@@ -37,8 +37,8 @@ body.light button:hover{filter:brightness(.95)}body.light button.danger{color:#b
 .preview .widget[data-widget=clock]{font-size:min(calc(120cqw / var(--widget-chars,5)),40cqh,42px)}.preview .widget[data-widget=date]{font-size:min(calc(140cqw / var(--widget-chars,10)),24cqh,28px)}.preview button:not(.image-only) .widget{font-size:min(calc(135cqw / var(--widget-chars,10)),18cqh,24px)}
 .preview button.widget-panel{padding-top:var(--widget-header)}.preview .widget-heading{position:absolute;top:var(--widget-heading-top);left:var(--widget-heading-left);right:var(--widget-heading-left);display:flex;align-items:center;justify-content:space-between;gap:4px;color:var(--widget-accent);font-size:var(--widget-heading-size);font-weight:700;letter-spacing:.08em;line-height:1;white-space:nowrap;overflow:hidden}.preview .widget-heading::after{content:"";flex:0 0 16%;height:3px;border-radius:4px;background:currentColor}
 .preview .gif-cover{padding:0}.preview .gif-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.preview .gif-cover small{position:relative;z-index:1;align-self:center;margin-top:auto;margin-bottom:8px;padding:1px 5px;border-radius:4px;background:#0009;max-width:calc(100% - 16px)}.preview button.drop-target{outline:3px dashed var(--green);outline-offset:-4px}.preview.reordering{scroll-snap-type:none}
-.preview .visual-cover .visual-background{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:none}.preview .visual-cover .visual-background.icon-mask{mask-size:cover;-webkit-mask-size:cover}.preview .visual-cover .visual-background.ico{display:grid;place-items:center;font-size:max(100cqw,100cqh)}.preview .visual-cover .widget,.preview .visual-cover small,.preview .visual-cover .widget-heading{position:relative;z-index:1}.preview .visual-cover .widget-heading{position:absolute}
-.preview .icon-mask{display:block;width:75%;height:calc(100% - 20px);background:var(--icon-color);mask:var(--icon-image) center / contain no-repeat;-webkit-mask:var(--icon-image) center / contain no-repeat}.preview .image-only .icon-mask{width:85%;height:85%}
+.preview .visual-cover .visual-background{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:none}.preview .visual-cover .visual-background .icon-paint{mask-size:cover;-webkit-mask-size:cover}.preview .visual-cover .visual-background.ico{display:grid;place-items:center;font-size:max(100cqw,100cqh)}.preview .visual-cover .widget,.preview .visual-cover small,.preview .visual-cover .widget-heading{position:relative;z-index:1}.preview .visual-cover .widget-heading{position:absolute}
+.preview .icon-mask{display:block;width:75%;height:calc(100% - 20px)}.preview .icon-paint{display:block;width:100%;height:100%;background:var(--icon-color);mask:var(--icon-image) center / contain no-repeat;-webkit-mask:var(--icon-image) center / contain no-repeat}.preview .image-only .icon-mask{width:85%;height:85%}
 .preview .preview-cell{overflow:visible}.preview .resize-handle{position:absolute;z-index:5;width:22px;height:22px;min-width:0;min-height:0;padding:0;border:2px solid #fff;border-radius:50%;background:#2969db;touch-action:none}.preview .resize-handle[data-corner=nw]{top:0;left:0;cursor:nwse-resize}.preview .resize-handle[data-corner=ne]{top:0;right:0;cursor:nesw-resize}.preview .resize-handle[data-corner=sw]{bottom:0;left:0;cursor:nesw-resize}.preview .resize-handle[data-corner=se]{bottom:0;right:0;cursor:nwse-resize}.preview .resize-handle:focus-visible{outline:3px solid var(--green);outline-offset:1px}.preview .resize-outline{position:absolute;z-index:4;border:2px dashed #fff;background:#2969db33;pointer-events:none}
 .upload-status:not(:empty){display:block;padding:9px 12px;border:1px solid currentColor;border-radius:8px;color:var(--green);background:#10b98118;font-size:13px;font-weight:700}.upload-status.error:not(:empty){color:#ef4444;background:#ef444418}
 .tile-action,.tile-section{border:1px solid var(--line);border-radius:12px;margin:0 0 10px}.tile-action{padding:14px}.tile-action h3{margin:0 0 12px;font-size:15px}.tile-section summary{cursor:pointer;list-style:none;padding:12px 14px;display:flex;align-items:center;gap:12px}.tile-section summary::-webkit-details-marker{display:none}.tile-section summary::after{content:"+";margin-left:auto;color:var(--accent);font-size:20px;line-height:1}.tile-section[open] summary::after{content:"−"}.tile-section summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-radius:12px}.section-title{font-weight:700}.section-hint{color:var(--muted);font-size:12px}.tile-section .macro-fields{padding:0 14px 14px}.tile-action-buttons,.tile-footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}.tile-footer{justify-content:flex-end}.tile-editor button:disabled{opacity:.5;cursor:default}.widget-help summary{cursor:pointer;color:var(--accent);font-size:12px}.widget-help[open] summary{margin-bottom:5px}
@@ -577,7 +577,7 @@ function organizeTileEditor(card,openSections,mode){
   sections[id]=section;
  }
  const into=(id,...nodes)=>sections[id].querySelector(".macro-fields").append(...nodes);
- into("icon",card.querySelector("[data-widget-graphic]"),field("iconSource"),...fields.querySelectorAll("[data-visual]"),card.querySelector("[data-asset-library]"),field("visualFit"),card.querySelector("[data-visual-scale]"),card.querySelector("[data-icon-color]"),card.querySelector("[data-icon-gradient]"));
+ into("icon",card.querySelector("[data-widget-graphic]"),field("iconSource"),...fields.querySelectorAll("[data-visual]"),card.querySelector("[data-asset-library]"),field("visualFit"),card.querySelector("[data-visual-scale]"),card.querySelector("[data-icon-color]"),card.querySelector("[data-icon-gradient]"),card.querySelector("[data-icon-outline]"));
  into("appearance",field("widgetTheme"),field("widgetLayout"),field("shape"),field("color"),card.querySelector("[data-gradient-editor]"),field("widgetAccent"),field("outline"),fields.querySelector("[data-widget-style].wide"));
  into("text",field("textColor"),field("font"),card.querySelector("[data-font-emphasis]"),field("textSize"),field("widgetTextSize"),field("textAlign"),field("textDecoration"),field("textSpacing"));
  into("sound",field("sound"),card.querySelector("[data-sound-upload]"));
@@ -614,7 +614,8 @@ function render(){
   <div class="field" data-visual-scale><label>Visual Size</label><select data-k="visualScale"><option value="100">Large (default)</option><option value="75">Medium</option><option value="50">Small</option></select><span class="hint">Applies to icons, images and fitted GIFs; filled GIFs always cover the tile.</span></div>
   <div class="field"><label>Tile Shape</label><select data-k="shape"><option value="rounded">Rounded</option><option value="square">Square</option><option value="circle">Circle</option><option value="pill">Pill</option><option value="soft">Soft Corners</option></select></div><div class="field"><label>Tile Color</label><input data-k="color" type="color" value="#${m.color}"></div><div class="field"><label>Font Color</label><input data-k="textColor" type="color" value="#${m.textColor}"></div>
   <div class="field" data-icon-color><label>Icon Color</label><input data-k="iconColor" type="color" value="#${esc(m.iconColor||defaultIconColor(m))}"><button type="button" data-reset-icon-color>Use Default Color</button><span class="hint">Colors built-in symbols and Font Awesome icons. Full-color emoji, uploaded images and GIFs keep their original colors.</span></div>
-  <div class="field wide" data-icon-gradient><label><input type="checkbox" data-icon-gradient-enabled ${m.iconGradient?"checked":""}> Gradient on Font Awesome icon</label><div class="gradient-tools"><label>Start <input type="color" data-icon-gradient-start value="#${esc(m.iconGradient?.start||m.iconColor||"FFFFFF")}"></label><label>End <input type="color" data-icon-gradient-end value="#${esc(m.iconGradient?.end||"4F46E5")}"></label><label>Direction <select data-icon-gradient-direction><option value="vertical">Top to bottom</option><option value="horizontal">Left to right</option></select></label></div><span class="hint">Applies to Font Awesome icons, including widget icons. Images, emoji and GIFs retain their original colors.</span></div>
+  <div class="field wide" data-icon-gradient></div>
+  <div class="field wide" data-icon-outline><label>Icon Outline</label><div class="gradient-tools"><label>Width (device pixels) <select data-icon-outline-width>${[0,1,2,3,4].map(n=>`<option value="${n}">${n===0?"None":n}</option>`).join("")}</select></label><label>Color <input type="color" data-icon-outline-color value="#${esc(m.iconOutline?.color||"000000")}"></label></div><span class="hint">Applies to Font Awesome icons only.</span></div>
   <div class="field"><label>Font</label><select data-k="font"><optgroup label="Clean &amp; Rounded"><option value="montserrat">Montserrat (default)</option><option value="lato">Goo Sans</option><option value="righteous">Goo Rounded</option><option value="acme">Acme</option></optgroup><optgroup label="Serif &amp; Display"><option value="breeserif">Goo Serif</option><option value="abrilfatface">Goo Display</option><option value="anton">Anton</option><option value="archivoblack">Archivo Black</option><option value="bangers">Bangers</option></optgroup><optgroup label="Handwritten &amp; Script"><option value="patrickhand">Patrick Hand</option><option value="lobster">Goo Script</option><option value="pacifico">Pacifico</option></optgroup><optgroup label="Monospace &amp; Pixel"><option value="cousine">Cousine Mono</option><option value="sharetechmono">Goo Terminal</option><option value="spacemono">Space Mono</option><option value="pressstart2p">Press Start 2P</option></optgroup></select><span class="hint">Fonts are bundled on the device. Some browser previews use similar system fonts.</span></div>
   <div class="field"><label>Maximum Label Size (device pixels)</label><select data-k="textSize"><option value="12">12</option><option value="14">14 (default)</option><option value="16">16</option><option value="20">20</option><option value="28">28</option><option value="40">40</option></select><span class="hint">Bundled fonts use the nearest smaller available size and shrink to fit.</span></div>
   <div class="field"><label>Text Alignment</label><select data-k="textAlign"><option value="center">Center</option><option value="left">Left</option><option value="right">Right</option></select></div>
@@ -710,13 +711,13 @@ function render(){
   card.querySelector('[data-k="widgetGraphic"]').value=m.widgetGraphic||"text";
   card.querySelector('[data-k="widgetTextSize"]').value=String(m.widgetTextSize||0);
   for(const [key,value] of [["font",m.font||"montserrat"],["textSize",m.textSize||14],["textAlign",m.textAlign||(actionCard(m,Number($("#cols").value),Number($("#rows").value))?"left":"center")],["textDecoration",m.textDecoration||"none"],["textSpacing",m.textSpacing||0]])card.querySelector(`[data-k="${key}"]`).value=String(value);
-  card.querySelector("[data-reset-icon-color]").onclick=()=>{delete m.iconColor;card.querySelector('[data-k="iconColor"]').value="#"+defaultIconColor(m);preview()};
-  const iconGradient=card.querySelector("[data-icon-gradient]"),enabled=iconGradient.querySelector("[data-icon-gradient-enabled]"),start=iconGradient.querySelector("[data-icon-gradient-start]"),end=iconGradient.querySelector("[data-icon-gradient-end]"),direction=iconGradient.querySelector("[data-icon-gradient-direction]");
-  iconGradient.classList.toggle("hidden",m.iconSource!=="fontawesome");
-  direction.value=m.iconGradient?.direction||"vertical";
-  const updateIconGradient=()=>{if(enabled.checked)m.iconGradient={start:start.value.slice(1).toUpperCase(),end:end.value.slice(1).toUpperCase(),direction:direction.value};else delete m.iconGradient;for(const control of [start,end,direction])control.disabled=!enabled.checked;preview()};
-  for(const control of [enabled,start,end,direction]){control.addEventListener("input",updateIconGradient);control.addEventListener("change",updateIconGradient)}
-  for(const control of [start,end,direction])control.disabled=!enabled.checked;
+  card.querySelector("[data-reset-icon-color]").onclick=()=>{delete m.iconColor;card.querySelector('[data-k="iconColor"]').value="#"+defaultIconColor(m);if(!m.iconGradient)renderGradient(card,m,true);preview()};
+  const iconGradient=card.querySelector("[data-icon-gradient]"),outline=card.querySelector("[data-icon-outline]"),outlineWidth=outline.querySelector("[data-icon-outline-width]"),outlineColor=outline.querySelector("[data-icon-outline-color]");
+  iconGradient.classList.toggle("hidden",m.iconSource!=="fontawesome");outline.classList.toggle("hidden",m.iconSource!=="fontawesome");
+  outlineWidth.value=String(m.iconOutline?.width||0);
+  const updateOutline=()=>{const width=Number(outlineWidth.value);if(width)m.iconOutline={width,color:outlineColor.value.slice(1).toUpperCase()};else delete m.iconOutline;preview()};
+  outlineWidth.addEventListener("change",updateOutline);outlineColor.addEventListener("input",updateOutline);
+  renderGradient(card,m,true);
   card.querySelector("[data-sound-upload]").classList.toggle("hidden",m.sound!=="file");
   card.querySelectorAll("[data-visual]").forEach(field=>field.classList.toggle("hidden",field.dataset.visual!==m.iconSource));
   updateModeFields(card,mode);
@@ -763,14 +764,14 @@ function render(){
     if(key==="icon"||key==="iconSource"){delete m.iconImage;delete m.iconFormat;delete m.iconSize;delete m.imagePreview;delete m.emojiImageKey;delete m.faIcon;delete m.faCode;card.querySelector("[data-fa-code]").value="";card.querySelector("[data-fa-label]").textContent="Enter a code or search. SD card required."}
     if(key==="actionMode"&&m.actionMode==="pc_open_url"&&el.value==="advanced"){m.url="";card.querySelector('[data-k="url"]').value=""}
     m[key]=key==="countdownAt"?(el.value?Math.floor(Date.parse(el.value+"T00:00:00Z")/1000)-Number($("#timeOffset").value)*60:NaN):["widgetTextSize","visualScale","textSize","textSpacing","focusMinutes","breakMinutes","newsCount"].includes(key)?Number(el.value):el.type==="checkbox"?el.checked:el.type==="color"?el.value.slice(1).toUpperCase():el.value;
-    if(key==="iconSource")iconGradient.classList.toggle("hidden",m.iconSource!=="fontawesome");
+    if(key==="iconSource"){iconGradient.classList.toggle("hidden",m.iconSource!=="fontawesome");outline.classList.toggle("hidden",m.iconSource!=="fontawesome")}
     if(key==="color"&&Array.isArray(m.gradientStops))m.gradientStops[0].color=m.color;
     if(key==="actionMode"&&m.actionMode==="sound")card.querySelector('[data-section="sound"]').open=true;
     if(!m.iconColor&&(key==="textColor"||key==="iconSource"))card.querySelector('[data-k="iconColor"]').value="#"+defaultIconColor(m);
     if(key==="sound")card.querySelector("[data-sound-upload]").classList.toggle("hidden",el.value!=="file");
     if(["widgetLayout","shape","actionMode","name"].includes(key)&&!m.textAlign)card.querySelector('[data-k="textAlign"]').value=actionCard(m,Number($("#cols").value),Number($("#rows").value))?"left":"center";
     if(["actionMode","widget","pcStat","widgetGraphic","iconSource","stockProvider","visualFit"].includes(key)){if(!widgetGraphicAllowed(m.widgetGraphic||"text",m.widget||"clock",m.pcStat||"summary")){m.widgetGraphic="text";card.querySelector('[data-k="widgetGraphic"]').value="text"}updateModeFields(card,editorActionMode(m))}
-    syncWidgetStyle(card,m);card.querySelectorAll(`[data-k="${key}"]`).forEach(other=>{if(other!==el&&other.type!=="file")other.value=el.value});syncChoices(card);preview()
+    syncWidgetStyle(card,m);if(!m.iconGradient&&["iconColor","textColor","iconSource","widgetTheme"].includes(key))renderGradient(card,m,true);card.querySelectorAll(`[data-k="${key}"]`).forEach(other=>{if(other!==el&&other.type!=="file")other.value=el.value});syncChoices(card);preview()
    };
    el.addEventListener("input",update);el.addEventListener("change",update);
   });
@@ -944,34 +945,60 @@ function gradientCss(m,rail=false){
  const colors=gradientStops(m).map(stop=>`#${stop.color} ${stop.position}%`).join(",");
  return !rail&&m.gradientDirection==="circle"?`radial-gradient(circle farthest-corner,${colors})`:`linear-gradient(${rail||m.gradientDirection==="horizontal"?"to right":"to bottom"},${colors})`
 }
-function renderGradient(card,m){
- const root=card.querySelector("[data-gradient-editor]"),palette=tilePalette(m),disabled=!!palette,stops=palette?[{color:palette[0],position:0},{color:palette[1],position:100}]:gradientStops(m);
+function iconGradientStops(m){
+ if(m.iconGradient?.stops)return structuredClone(m.iconGradient.stops);
+ if(m.iconGradient)return [{color:m.iconGradient.start,position:0},{color:m.iconGradient.end,position:100}];
+ const color=previewIconColor(m)||defaultIconColor(m);
+ return [{color,position:0},{color,position:100}]
+}
+function renderGradient(card,m,icon=false){
+ const root=card.querySelector(icon?"[data-icon-gradient]":"[data-gradient-editor]"),palette=icon?null:tilePalette(m),disabled=!!palette,stops=icon?iconGradientStops(m):palette?[{color:palette[0],position:0},{color:palette[1],position:100}]:gradientStops(m);
  let selected=Math.min(Number(root.dataset.stop)||0,stops.length-1);
- root.innerHTML=`<label>Custom Gradient</label><div class="gradient-rail"></div><div class="gradient-tools"><input type="color" data-gradient-color aria-label="Selected gradient stop color"><input type="range" data-gradient-position aria-label="Gradient stop position"><output></output></div><div class="gradient-tools"><button type="button" data-gradient-add>Add Stop</button><button type="button" data-gradient-remove>Remove Stop</button></div><label>Gradient Direction</label><select data-gradient-direction aria-label="Gradient direction"><option value="vertical">Vertical</option><option value="horizontal">Horizontal</option><option value="circle">Circle (center outward)</option></select><span class="hint">Select a color marker, then adjust its color or position. Two to six stops; match their colors for a solid tile. Choose Custom tile theme to edit.</span>`;
- const rail=root.querySelector(".gradient-rail"),color=root.querySelector("[data-gradient-color]"),position=root.querySelector("[data-gradient-position]"),direction=root.querySelector("[data-gradient-direction]");
+ root.innerHTML=`<label>${icon?"Icon Gradient":"Custom Gradient"}</label><div class="gradient-rail"></div><div class="gradient-tools"><input type="color" data-gradient-color aria-label="Selected gradient stop color"><input type="range" data-gradient-position aria-label="Gradient stop position"><output></output></div><div class="gradient-tools"><button type="button" data-gradient-add>Add Stop</button><button type="button" data-gradient-remove>Remove Stop</button>${icon?'<button type="button" data-gradient-reset>Use Icon Color</button>':""}</div><label>Gradient Direction</label><select data-gradient-direction aria-label="Gradient direction"><option value="vertical">Vertical</option><option value="horizontal">Horizontal</option><option value="circle">Circle (center outward)</option></select><span class="hint">Select a color marker, then adjust its color or position. Two to six stops; match their colors for a solid ${icon?"icon":"tile. Choose Custom tile theme to edit"}.</span>`;
+ if(icon)root.innerHTML=root.innerHTML.replaceAll("data-gradient-","data-icon-gradient-");
+ const control=name=>root.querySelector(`[data-${icon?"icon-":""}gradient-${name}]`);
+ const rail=root.querySelector(".gradient-rail"),color=control("color"),position=control("position"),direction=control("direction");
  rail.style.background=gradientCss({...m,gradientStops:stops},true);
- stops.forEach((stop,i)=>{const button=document.createElement("button");button.type="button";button.style.left=stop.position+"%";button.style.background="#"+stop.color;button.disabled=disabled;button.setAttribute("aria-label",`Gradient stop ${i+1} at ${stop.position}%`);button.setAttribute("aria-pressed",String(i===selected));button.onclick=()=>{root.dataset.stop=i;renderGradient(card,m)};rail.append(button)});
- color.value="#"+stops[selected].color;color.disabled=disabled;direction.value=m.gradientDirection||"vertical";direction.disabled=disabled;
+ stops.forEach((stop,i)=>{const button=document.createElement("button");button.type="button";button.style.left=stop.position+"%";button.style.background="#"+stop.color;button.disabled=disabled;button.setAttribute("aria-label",`Gradient stop ${i+1} at ${stop.position}%`);button.setAttribute("aria-pressed",String(i===selected));button.onclick=()=>{root.dataset.stop=i;renderGradient(card,m,icon)};rail.append(button)});
+ color.value="#"+stops[selected].color;color.disabled=disabled;direction.value=(icon?m.iconGradient?.direction:m.gradientDirection)||"vertical";direction.disabled=disabled;
  position.min=selected?stops[selected-1].position+1:0;position.max=selected<stops.length-1?stops[selected+1].position-1:100;position.value=stops[selected].position;position.disabled=disabled||selected===0||selected===stops.length-1;
  root.querySelector("output").textContent=stops[selected].position+"%";
- const changed=()=>{m.gradientStops=stops;m.gradientDirection=direction.value;m.color=stops[0].color;syncWidgetStyle(card,m);preview()};
- const sliding=()=>{m.gradientStops=stops;m.gradientDirection=direction.value;m.color=stops[0].color;rail.style.background=gradientCss(m,true);const marker=rail.children[selected];marker.style.left=stops[selected].position+"%";marker.style.background="#"+stops[selected].color;marker.setAttribute("aria-label",`Gradient stop ${selected+1} at ${stops[selected].position}%`);root.querySelector("output").textContent=stops[selected].position+"%";card.querySelector('[data-k="color"]').value="#"+m.color;preview()};
+ const save=()=>{if(icon)m.iconGradient={stops,direction:direction.value};else{m.gradientStops=stops;m.gradientDirection=direction.value;m.color=stops[0].color}};
+ const changed=()=>{save();if(icon)renderGradient(card,m,true);else syncWidgetStyle(card,m);preview()};
+ const sliding=()=>{save();rail.style.background=gradientCss({gradientStops:stops},true);const marker=rail.children[selected];marker.style.left=stops[selected].position+"%";marker.style.background="#"+stops[selected].color;marker.setAttribute("aria-label",`Gradient stop ${selected+1} at ${stops[selected].position}%`);root.querySelector("output").textContent=stops[selected].position+"%";if(!icon)card.querySelector('[data-k="color"]').value="#"+m.color;preview()};
  color.oninput=()=>{stops[selected].color=color.value.slice(1).toUpperCase();sliding()};
  position.oninput=()=>{stops[selected].position=Number(position.value);sliding()};
  color.onchange=position.onchange=changed;
  direction.onchange=changed;
- const add=root.querySelector("[data-gradient-add]"),remove=root.querySelector("[data-gradient-remove]");
+ const add=control("add"),remove=control("remove");
  add.disabled=disabled||stops.length>=6;remove.disabled=disabled||selected===0||selected===stops.length-1;
  add.onclick=()=>{let gap=0;for(let i=1;i<stops.length-1;i++)if(stops[i+1].position-stops[i].position>stops[gap+1].position-stops[gap].position)gap=i;stops.splice(gap+1,0,{color:stops[gap].color,position:Math.round((stops[gap].position+stops[gap+1].position)/2)});root.dataset.stop=gap+1;changed()};
  remove.onclick=()=>{stops.splice(selected,1);root.dataset.stop=selected-1;changed()};
- enhanceChoice(direction,"gradientDirection",false,card);syncChoices(card)
+ if(icon)control("reset").onclick=()=>{delete m.iconGradient;root.dataset.stop=0;renderGradient(card,m,true);preview()};
+ enhanceChoice(direction,icon?"iconGradientDirection":"gradientDirection",false,card);syncChoices(card)
 }
 function previewIconColor(m){return m.iconColor||tilePalette(m)?.[2]}
-function previewIconPaint(m){return m.iconGradient?`linear-gradient(to ${m.iconGradient.direction==="horizontal"?"right":"bottom"},#${m.iconGradient.start},#${m.iconGradient.end})`:"#"+previewIconColor(m)}
+function previewIconPaint(m){return m.iconGradient?gradientCss({gradientStops:iconGradientStops(m),gradientDirection:m.iconGradient.direction}):"#"+(previewIconColor(m)||defaultIconColor(m))}
+const iconFilterSvg=document.createElementNS("http://www.w3.org/2000/svg","svg"),iconFilterDefs=document.createElementNS("http://www.w3.org/2000/svg","defs");
+iconFilterSvg.style.cssText="position:absolute;width:0;height:0;overflow:hidden";iconFilterSvg.append(iconFilterDefs);document.body.append(iconFilterSvg);
+let iconFilterId=0;
+function previewIcon(m){
+ const icon=document.createElement("span"),paint=document.createElement("span");icon.className="icon-mask";paint.className="icon-paint";paint.style.setProperty("--icon-image",`url("${m.imagePreview}")`);paint.style.setProperty("--icon-color",previewIconPaint(m));icon.append(paint);
+ if(m.iconOutline?.width){
+  const ns="http://www.w3.org/2000/svg",filter=document.createElementNS(ns,"filter"),morph=document.createElementNS(ns,"feMorphology"),flood=document.createElementNS(ns,"feFlood"),composite=document.createElementNS(ns,"feComposite"),merge=document.createElementNS(ns,"feMerge");
+  filter.id="icon-outline-"+(++iconFilterId);for(const [key,value] of [["x","-100%"],["y","-100%"],["width","300%"],["height","300%"]])filter.setAttribute(key,value);
+  morph.setAttribute("in","SourceAlpha");morph.setAttribute("operator","dilate");morph.setAttribute("radius",String(m.iconOutline.width*$("#preview").clientWidth/deviceDisplay.width));morph.setAttribute("result","outer");
+  flood.setAttribute("flood-color","#"+m.iconOutline.color);flood.setAttribute("result","color");
+  composite.setAttribute("in","color");composite.setAttribute("in2","outer");composite.setAttribute("operator","in");composite.setAttribute("result","outline");
+  for(const input of ["outline","SourceGraphic"]){const node=document.createElementNS(ns,"feMergeNode");node.setAttribute("in",input);merge.append(node)}
+  filter.append(morph,flood,composite,merge);iconFilterDefs.append(filter);icon.dataset.filter=filter.id;icon.style.filter=`url(#${filter.id})`
+ }
+ return icon
+}
 function previewFontSize(m,size){return (m.font&&m.font!=="montserrat"?[36,24,16,12]:[40,28,20,16,14,12,10,8]).find(value=>value<=size)||8}
 // Mirror the LVGL font line heights used for device caption placement.
 const previewFontHeights={montserrat:{8:10,10:11,12:15,14:16,16:18,20:22,28:30,40:44},lato:[12,16,24,37],pacifico:[18,24,33,52],anton:[16,19,28,42],archivoblack:[13,17,24,37],abrilfatface:[13,18,26,38],lobster:[13,18,27,40],breeserif:[13,17,25,37],cousine:[13,15,23,35],sharetechmono:[13,17,24,36],righteous:[14,18,26,40],acme:[13,17,24,38],bangers:[14,18,26,40],patrickhand:[15,20,28,43],pressstart2p:[13,16,24,37],spacemono:[12,17,25,38]};
-function previewFontHeight(m){const size=previewFontSize(m,m.textSize||14),heights=previewFontHeights[m.font||"montserrat"]||previewFontHeights.montserrat;return Array.isArray(heights)?heights[[12,16,24,36].indexOf(size)]:heights[size]}
+function previewFontHeight(m,size=previewFontSize(m,m.textSize||14)){const heights=previewFontHeights[m.font||"montserrat"]||previewFontHeights.montserrat;return Array.isArray(heights)?heights[[12,16,24,36].indexOf(size)]:heights[size]}
 const previewFonts={lobster:"Goo Script Preview",pacifico:"Goo Pacific Preview",sharetechmono:"Goo Terminal Preview",righteous:"Goo Rounded Preview",acme:"Acme Preview",bangers:"Bangers Preview",patrickhand:"Patrick Hand Preview",pressstart2p:"Press Start Preview",spacemono:"Space Mono Preview"};
 const previewFontStyles=document.createElement("style");
 previewFontStyles.textContent=Object.entries(previewFonts).map(([name,family])=>`@font-face{font-family:"${family}";src:url("${location.protocol==="file:"?`fonts/web/${name}.woff2`:`/preview-font?name=${name}`}") format("woff2")}`).join("\n");
@@ -1133,7 +1160,7 @@ function gridCellSize(cols,rows){return {width:Math.floor((deviceDisplay.width-2
 function preview(){
  // Compact layouts display a filtered list but retain the original macro index.
  $("#count").textContent=`(${cfg.macros.filter(macroConfigured).length}/32 configured)`;
- const p=$("#preview"),dots=$("#previewDots"),previousPage=currentPreviewPage();p.replaceChildren();dots.replaceChildren();p.style.setProperty("--device-pixel",`${p.clientWidth/deviceDisplay.width}px`);p.style.background="#"+(themeBackgrounds[cfg.theme]||cfg.background||"111827");p.style.backgroundImage="none";
+ const p=$("#preview"),dots=$("#previewDots"),previousPage=currentPreviewPage();p.replaceChildren();dots.replaceChildren();iconFilterDefs.replaceChildren();p.style.setProperty("--device-pixel",`${p.clientWidth/deviceDisplay.width}px`);p.style.background="#"+(themeBackgrounds[cfg.theme]||cfg.background||"111827");p.style.backgroundImage="none";
  if(cfg.theme==="liquid_glass"){const extent=Math.max(deviceDisplay.width,deviceDisplay.height),height=deviceDisplay.height-84;p.style.backgroundImage="radial-gradient(circle at 22% 25%,#779fec,transparent 48%),radial-gradient(circle at 87% 68%,#b68de2,transparent 58%),radial-gradient(circle at 22% 90%,#72d6de,transparent 48%)";p.style.backgroundSize=`${extent/deviceDisplay.width*100}% ${extent/height*100}%`;p.style.backgroundPosition=`center ${((extent-deviceDisplay.height)/2+48)/(extent-height)*100}%`}
  if(cfg.theme==="custom"&&cfg.backgroundPreview){p.style.backgroundImage=`url("${cfg.backgroundPreview}")`;p.style.backgroundSize="100% auto";p.style.backgroundPosition="center 57.1429%"}
  const cols=Number($("#cols").value)||3,rows=Number($("#rows").value)||3,cap=cols*rows,hide=$("#hideUnconfigured").checked;
@@ -1166,29 +1193,42 @@ function preview(){
     if(actionCard(m,cols,rows)){const d=widgetDimensions(m,cols,rows),unit=value=>`calc(var(--device-pixel) * ${value})`;b.classList.add("action-card");b.style.setProperty("--card-inset",unit(12));b.style.setProperty("--card-bottom",unit(10));b.style.setProperty("--card-icon",unit(Math.max(16,Math.min(Math.floor(Math.min(d.width,d.height)*42/100),d.height-28-previewFontHeight(m)))))}
     if(m.widgetLayout==="layered"&&m.actionMode!=="widget"&&!responseTile(m)&&!cover){const d=widgetDimensions(m,cols,rows),fontHeight=previewFontHeight(m),extra=Math.max(0,fontHeight-16),base=Math.min(d.width,d.height)-(m.name?32+extra:20),icon=Math.max(16,Math.floor(base*(m.visualScale||100)/100)),size=Math.min(icon+12,d.width-16,d.height-16),fg=parseInt(preset?.[2]||m.textColor||(cfg.theme==="light"?"172033":"FFFFFF"),16),brightness=((fg>>16)*3+((fg>>8)&255)*6+(fg&255))/10,unit=value=>`calc(var(--device-pixel) * ${value})`;if(size>=24){b.classList.add("action-medallion");b.style.setProperty("--medallion-size",unit(size));b.style.setProperty("--visual-center",`calc(50% + var(--device-pixel) * ${m.name?-10-Math.floor(extra/2):0})`);b.style.setProperty("--visual-size",unit(icon));b.style.setProperty("--medallion-color",brightness<128?"#0003":"#fff3")}}
     if(cover){
-     let visual;if(m.imagePreview&&m.faIcon&&(m.iconGradient||previewIconColor(m))){visual=document.createElement("span");visual.className="icon-mask";visual.style.setProperty("--icon-image",`url("${m.imagePreview}")`);visual.style.setProperty("--icon-color",previewIconPaint(m))}
+     let visual;if(m.imagePreview&&m.faIcon&&(m.iconGradient||previewIconColor(m)||m.iconOutline?.width)){visual=previewIcon(m)}
      else if(m.imagePreview){visual=document.createElement("img");visual.src=m.imagePreview;visual.alt=""}
      else{visual=document.createElement("span");visual.className="ico";visual.textContent=m.iconSource==="emoji"||!m.iconSource?m.icon||"":"";if(m.iconColor)visual.style.color="#"+m.iconColor}
      visual.classList.add("visual-background");visual.setAttribute("aria-hidden","true");b.append(visual)
      if(m.imagePreview&&m.iconFormat!=="gif")croppedCoverPreview(m.imagePreview).then(source=>{
-      if(visual.classList.contains("icon-mask"))visual.style.setProperty("--icon-image",`url("${source}")`);else visual.src=source
+      if(visual.classList.contains("icon-mask"))visual.querySelector(".icon-paint").style.setProperty("--icon-image",`url("${source}")`);else visual.src=source
      }).catch(error=>{console.error("Could not prepare visual background preview:",error);msg("Could not prepare visual background preview: "+error.message,true)})
     }
     if(m.actionMode==="widget"||responseTile(m)){
      const palette=tilePalette(m);
      if(palette){b.style.background=`linear-gradient(#${palette[0]},#${palette[1]})`;b.style.color="#"+palette[2];if(m.outline!==false)b.style.borderColor="#"+palette[3]}
      else if(m.widgetGradient)b.style.background=`linear-gradient(#${m.color||"4F46E5"},#${m.widgetGradient})`;
-     const native=widgetDimensions(m,cols,rows),graphic=m.widgetGraphic||"text",panel=m.widgetLayout!=="classic"&&m.widgetLayout!=="layered"&&native.width>=110&&native.height>=100&&!["circle","pill","soft"].includes(m.shape),header=panel?20:0,fits=native.height-(m.name?28:12)-header>=(m.widget==="pc_monitor"?50:38);
-     if(m.widgetLayout==="layered"&&!cover&&!panel&&native.width>=80&&native.height>=70){const fontHeight=Math.ceil((m.textSize||14)*1.3),surfaceHeight=native.height-(m.name?36+Math.max(0,fontHeight-16):16),fg=parseInt(palette?.[2]||m.textColor||(cfg.theme==="light"?"172033":"FFFFFF"),16),brightness=((fg>>16)*3+((fg>>8)&255)*6+(fg&255))/10,unit=value=>`calc(100cqw * ${value} / ${native.width})`;if(surfaceHeight>=24){b.classList.add("widget-surface");b.style.setProperty("--surface-inset",unit(m.shape==="circle"?Math.floor(native.width/8):8));b.style.setProperty("--surface-top",unit(8));b.style.setProperty("--surface-height",unit(surfaceHeight));b.style.setProperty("--surface-offset",unit(m.name?-10-Math.max(0,fontHeight-16)/2:0));b.style.setProperty("--surface-radius",unit(12));b.style.setProperty("--surface-color",brightness<128?"#0002":"#fff2")}}
+     const native=widgetDimensions(m,cols,rows),graphic=m.widgetGraphic||"text",weather=m.widget==="weather"&&graphic!=="custom_icon",panel=m.widgetLayout!=="classic"&&m.widgetLayout!=="layered"&&native.width>=110&&native.height>=100&&!["circle","pill","soft"].includes(m.shape),header=panel?20:0,extraHeight=Math.max(0,previewFontHeight(m)-16),weatherHeight=native.height-(m.name?36+extraHeight:16)-header,fits=weather?weatherHeight>=50&&Math.floor(Math.min(Math.floor(weatherHeight*35/100),native.width-20)/10)*10>=20:native.height-(m.name?28+extraHeight:12)-header>=(m.widget==="pc_monitor"?50:38);
+     if(m.widgetLayout==="layered"&&!cover&&!panel&&native.width>=80&&native.height>=70){const fontHeight=previewFontHeight(m),surfaceHeight=native.height-(m.name?36+Math.max(0,fontHeight-16):16),fg=parseInt(palette?.[2]||m.textColor||(cfg.theme==="light"?"172033":"FFFFFF"),16),brightness=((fg>>16)*3+((fg>>8)&255)*6+(fg&255))/10,unit=value=>`calc(var(--device-pixel) * ${value})`;if(surfaceHeight>=24){b.classList.add("widget-surface");b.style.setProperty("--surface-inset",unit(m.shape==="circle"?Math.floor(native.width/8):8));b.style.setProperty("--surface-top",unit(8));b.style.setProperty("--surface-height",unit(surfaceHeight));b.style.setProperty("--surface-offset",unit(m.name?-10-Math.floor(Math.max(0,fontHeight-16)/2):0));b.style.setProperty("--surface-radius",unit(12));b.style.setProperty("--surface-color",brightness<128?"#0002":"#fff2")}}
      if(panel){const heading=document.createElement("span"),unit=value=>`calc(100cqw * ${value} / ${native.width})`;b.classList.add("widget-panel");b.style.setProperty("--widget-header",unit(28));b.style.setProperty("--widget-heading-top",unit(9));b.style.setProperty("--widget-heading-left",unit(12));b.style.setProperty("--widget-heading-size",unit(10));b.style.setProperty("--widget-accent","#"+(palette?.[3]||m.widgetAccent||"A5B4FC"));heading.className="widget-heading";heading.setAttribute("aria-hidden","true");heading.textContent=m.widget==="date"?"DATE":m.widget==="countdown"?"COUNTDOWN":m.widget==="stopwatch"?"STOPWATCH":m.widget==="pomodoro"?"POMODORO":m.widget==="alarm"?"ALARM":m.widget==="weather"?"WEATHER":m.widget==="weather_alerts"?"NWS ALERTS":m.widget==="air_quality"?"AIR QUALITY":m.widget==="stock"?"STOCK":m.widget==="crypto"?"CRYPTO":m.widget==="exchange_rate"?"EXCHANGE":m.widget==="github"?"GITHUB":m.widget==="home_state"?"HOME STATE":m.widget==="now_playing"?"NOW PLAYING":m.widget==="pc_monitor"?({summary:"PC STATS",cpu:"CPU",ram:"RAM",ram_used:"RAM USED",gpu:"GPU",gpu_memory:"GPU RAM",cpu_temp:"CPU TEMP",gpu_temp:"GPU TEMP",net_down:"DOWNLOAD",net_up:"UPLOAD",fan:"FAN"}[m.pcStat||"summary"]):"TIME";b.append(heading)}
-     if(!responseTile(m)&&!cover&&(graphic!=="text"||m.widget==="weather")&&fits){const image=document.createElement("span");image.className="widget-graphic";image.setAttribute("aria-hidden","true");b.classList.add("has-graphic");b.classList.toggle("has-bar",graphic==="bar");b.append(image)}
-     const widget=document.createElement("span");widget.className="widget";widget.dataset.widget=responseTile(m)?"response":m.widget||"clock";formatPreview(widget,m,native.width);b.append(widget);
+     let graphicSide=0;
+     if(!responseTile(m)&&!cover&&(graphic!=="text"||m.widget==="weather")&&fits){
+      const image=document.createElement("span"),extra=Math.max(0,previewFontHeight(m)-16),content=native.height-(m.name?28+extra:12)-header,unit=value=>`calc(var(--device-pixel) * ${value})`;
+      image.className="widget-graphic";image.setAttribute("aria-hidden","true");b.classList.add("has-graphic");b.classList.toggle("has-bar",graphic==="bar"&&!weather);
+      Object.assign(image.style,{position:"absolute",left:"50%",transform:"translateX(-50%)"});
+      if(graphic==="bar"&&!weather)Object.assign(image.style,{width:unit(native.width-24),height:unit(8),bottom:unit(m.name?24:8)});
+      else{
+       graphicSide=Math.max(16,Math.min(Math.floor(content*35/100),native.width-20));
+       if(weather)graphicSide=Math.floor(Math.min(Math.floor((native.height-(m.name?36+extra:16)-header)*35/100),native.width-20)/10)*10;
+       Object.assign(image.style,{width:unit(graphicSide),height:unit(graphicSide),top:unit(8+header)})
+      }
+      b.append(image)
+     }
+     const extra=Math.max(0,previewFontHeight(m)-16),offset=graphicSide?Math.floor(graphicSide/2)+2-(m.name?10:0)+Math.floor(header/2):(m.name?-10-Math.floor(extra/2):0)+Math.floor(header/2);
+     const widget=document.createElement("span");widget.className="widget";widget.dataset.widget=responseTile(m)?"response":m.widget||"clock";formatPreview(widget,m,native.width);Object.assign(widget.style,{position:"absolute",left:"50%",top:`calc(50% + var(--device-pixel) * ${offset})`,transform:"translate(-50%,-50%)"});b.append(widget);
      if(responseTile(m)&&panel)b.querySelector(".widget-heading").textContent="RESPONSE";
      else if(m.widget==="datetime"&&panel)b.querySelector(".widget-heading").textContent="DATE & TIME"
      else if(m.widget==="news"&&panel)b.querySelector(".widget-heading").textContent="NEWS";
     }
     else if(cover){}
-    else if(m.imagePreview&&m.faIcon&&(m.iconGradient||previewIconColor(m))){const icon=document.createElement("span");icon.className="icon-mask";icon.style.setProperty("--icon-image",`url("${m.imagePreview}")`);icon.style.setProperty("--icon-color",previewIconPaint(m));icon.style.transform=`scale(${(m.visualScale||100)/100})`;b.append(icon)}
+    else if(m.imagePreview&&m.faIcon&&(m.iconGradient||previewIconColor(m)||m.iconOutline?.width)){const icon=previewIcon(m);icon.style.transform=`scale(${(m.visualScale||100)/100})`;b.append(icon)}
     else if(m.imagePreview){const img=document.createElement("img");img.src=m.imagePreview;img.alt="";img.draggable=false;img.style.transform=`scale(${(m.visualScale||100)/100})`;b.append(img)}
     else{const icon=document.createElement("span");icon.className="ico";icon.textContent=m.iconSource!=="emoji"&&m.iconSource?m.iconImage?"…":"":m.icon||"";if(m.iconColor)icon.style.color="#"+m.iconColor;icon.style.transform=`scale(${(m.visualScale||100)/100})`;b.append(icon)}
     if(m.actionMode!=="widget"&&!responseTile(m)&&!cover&&!b.classList.contains("action-card")&&!b.classList.contains("action-medallion")){
@@ -1279,24 +1319,37 @@ function widgetGraphicSvg(m,time,text){
  return `<svg viewBox="0 0 100 ${graphic==="bar"?16:100}" style="color:${esc(accent)};${["bar","ring"].includes(graphic)&&!match?"opacity:.3":""}" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round">${graphic==="ring"?`<g transform="rotate(135 50 50)">${drawing}</g>`:drawing}</svg>`
 }
 function drawWidgetIcon(element,m){
+ const old=element.querySelector(".icon-mask[data-filter]");if(old)document.getElementById(old.dataset.filter)?.remove();
  element.replaceChildren();
- if(m.imagePreview&&m.faIcon&&(m.iconGradient||previewIconColor(m))){const icon=document.createElement("span");icon.className="icon-mask";icon.style.setProperty("--icon-image",`url("${m.imagePreview}")`);icon.style.setProperty("--icon-color",previewIconPaint(m));element.append(icon)}
+ if(m.imagePreview&&m.faIcon&&(m.iconGradient||previewIconColor(m)||m.iconOutline?.width)){const icon=previewIcon(m);icon.style.width=icon.style.height="100%";element.append(icon)}
  else if(m.imagePreview){const img=document.createElement("img");img.src=m.imagePreview;img.alt="";element.append(img)}
  else{const icon=document.createElement("span");icon.className="ico";icon.textContent=m.iconSource==="emoji"||!m.iconSource?m.icon||"":"";if(m.iconColor)icon.style.color="#"+m.iconColor;element.append(icon)}
 }
 const widgetMeasure=document.createElement("canvas").getContext("2d");
+const widgetFitProbe=document.createElement("span");
+Object.assign(widgetFitProbe.style,{position:"fixed",left:"-10000px",top:"0",visibility:"hidden",display:"block",overflowWrap:"anywhere"});
+document.body.append(widgetFitProbe);
 function fitWidgetPreview(element,m){
- const button=element.closest("button"),native=widgetDimensions(m,Number($("#cols").value),Number($("#rows").value)),lines=element.textContent.split("\n"),graphic=button.querySelector(".widget-graphic");
- const long=m.widget==="pc_monitor"&&(m.pcStat||"summary")!=="summary"||(m.widget||"clock")==="clock"&&((m.clockFormat||"24h")==="12h"||(m.clockFormat||"").endsWith("_seconds"));
- const requested=m.widgetTextSize||(native.width<140||long&&native.width<200?14:28),scale=$("#preview").clientWidth/deviceDisplay.width;
- let size=previewFontSize(m,requested)*scale,available=button.clientHeight-16-(m.name?22:0)-(button.classList.contains("widget-panel")?20*scale:0)-(graphic?(m.widgetGraphic==="bar"?14:graphic.clientHeight+6):0);
- widgetMeasure.font=`${m.fontItalic?"italic ":""}${m.fontBold?"700 ":""}${size}px ${getComputedStyle(element).fontFamily}`;
- const letterSpacing=parseFloat(getComputedStyle(element).letterSpacing)||0;
- const measured=Math.max(...lines.map(line=>widgetMeasure.measureText(line).width+Math.max(0,line.length-1)*letterSpacing));
- const width=m.shape==="circle"&&graphic?Math.min(button.clientWidth-20,button.clientWidth*.75):button.clientWidth-20;
- size*=Math.min(1,width/Math.max(1,measured),Math.max(1,available)/(lines.length*size*1.4));
- if(scale>0)size=previewFontSize(m,size/scale)*scale;
- element.style.fontSize=Math.max(1,size)+"px";element.style.lineHeight="1.4"
+ const button=element.closest("button"),native=widgetDimensions(m,Number($("#cols").value),Number($("#rows").value)),graphic=button.querySelector(".widget-graphic"),scale=$("#preview").clientWidth/deviceDisplay.width,header=button.classList.contains("widget-panel")?20:0,extra=Math.max(0,previewFontHeight(m)-16);
+ if(!scale)return;
+ element.style.fontFamily=fontPreview[m.font]||fontPreview.montserrat;
+ const long=m.widget==="pc_monitor"&&(m.pcStat||"summary")!=="summary"||(m.widget||"clock")==="clock"&&timeFormat(false,m.clockFormat).length>5;
+ const requested=m.widgetTextSize||(native.width<140||long&&native.width<200?14:28);
+ let width=native.width-16,height=native.height-(m.name?36+extra:16)-header;
+ if(graphic){const content=native.height-(m.name?28+extra:12)-header;const side=graphic.getBoundingClientRect().height/scale||0;height=button.classList.contains("has-bar")?content-18:m.widget==="weather"&&m.widgetGraphic!=="custom_icon"?height-side-6:content-side-6;if(m.shape==="circle"&&!(m.widget==="weather"&&m.widgetGraphic!=="custom_icon"))width=Math.floor(native.width*3/4)}
+ const wraps=responseTile(m)||["pc_monitor","weather","weather_alerts","air_quality","stock","crypto","github","exchange_rate","home_state","now_playing","news","datetime","alarm","pomodoro"].includes(m.widget);
+ const sizes=m.font&&m.font!=="montserrat"?[36,24,16,12]:[40,28,20,16,14,12,10,8],style=getComputedStyle(element);
+ Object.assign(widgetFitProbe.style,{width:Math.max(1,width*scale)+"px",fontFamily:style.fontFamily,fontWeight:style.fontWeight,fontStyle:style.fontStyle,letterSpacing:style.letterSpacing,whiteSpace:wraps?"pre-wrap":"pre"});
+ widgetFitProbe.textContent=element.textContent;
+ let chosen=0;
+ for(const size of sizes){
+  if(size>requested)continue;
+  widgetFitProbe.style.fontSize=size*scale+"px";widgetFitProbe.style.lineHeight=previewFontHeight(m,size)*scale+"px";
+  if(widgetFitProbe.getBoundingClientRect().height<=height*scale+.1&&(wraps||widgetFitProbe.scrollWidth<=width*scale+.5)){chosen=size;break}
+ }
+ const clipped=!chosen;if(clipped){chosen=8;element.style.fontFamily=fontPreview.montserrat}
+ element.style.width=Math.max(1,width*scale)+"px";element.style.maxHeight=Math.max(1,height*scale)+"px";element.style.whiteSpace=wraps?"pre-wrap":"pre";element.style.overflow=clipped?"hidden":"visible";
+ element.style.fontSize=chosen*scale+"px";element.style.lineHeight=(chosen===8&&m.font&&m.font!=="montserrat"?previewFontHeights.montserrat[8]:previewFontHeight(m,chosen))*scale+"px"
 }
 function updateWidgetPreview(){
  $("#previewBattery").classList.toggle("hidden",cfg.showBattery!==true);
@@ -1443,7 +1496,14 @@ function parseWebUrl(value,label){
 }
 function prepareMacroAction(m,index){
  if(!validGradient(m))throw Error(`Button ${index+1}: use two to six ordered gradient stops, from 0% to 100%, and a supported direction.`);
- if(m.iconGradient!==undefined&&(!m.iconGradient||typeof m.iconGradient!=="object"||!["start","end"].every(key=>typeof m.iconGradient[key]==="string"&&/^[0-9a-f]{6}$/i.test(m.iconGradient[key]))||!["vertical","horizontal"].includes(m.iconGradient.direction)))throw Error(`Button ${index+1}: invalid icon gradient.`);
+ if(m.iconGradient!==undefined){
+  const gradient=m.iconGradient;
+  const valid=gradient&&typeof gradient==="object"&&(gradient.stops!==undefined
+   ? validGradient({gradientStops:gradient.stops,gradientDirection:gradient.direction})&&["vertical","horizontal","circle"].includes(gradient.direction)
+   : ["vertical","horizontal"].includes(gradient.direction)&&["start","end"].every(key=>typeof gradient[key]==="string"&&/^[0-9a-f]{6}$/i.test(gradient[key])));
+  if(!valid)throw Error(`Button ${index+1}: invalid icon gradient.`)
+ }
+ if(m.iconOutline!==undefined&&(!m.iconOutline||typeof m.iconOutline!=="object"||!Number.isInteger(m.iconOutline.width)||m.iconOutline.width<0||m.iconOutline.width>4||typeof m.iconOutline.color!=="string"||!/^[0-9a-f]{6}$/i.test(m.iconOutline.color)))throw Error(`Button ${index+1}: invalid icon outline.`);
  for(const key of ["fontBold","fontItalic"])if(m[key]!==undefined&&typeof m[key]!=="boolean")throw Error(`Button ${index+1}: invalid font style.`);
  for(const [key,date] of [["clockFormat",false],["dateFormat",true],["datetimeFormat",false]]){
   if(m[key]!==undefined&&!validTimeFormat(key==="datetimeFormat"?m[key]:timeFormat(date,m[key])))throw Error(`Button ${index+1}: invalid ${key}. Use supported percent directives (maximum 96 bytes).`);

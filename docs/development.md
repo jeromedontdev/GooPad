@@ -177,7 +177,8 @@ and verify the actual listening process path, not just the default location.
   non-overlap and square-corner circle bounds, not merely viewport containment.
   Editor tests cover the corresponding controls and previews. None substitutes
   for live HTTPS, physical touch/rendering or the five-minute device soak.
-  Font Awesome gradient parsing and RGB565/alpha conversion can be tested with
+  Font Awesome legacy/multi-stop gradient parsing, RGB565/alpha conversion and
+  bounded outline rendering can be tested with
   `zig cc -Wall -Wextra -Werror -I main -I managed_components\espressif__cjson\cJSON tests\test_icon_gradient.c managed_components\espressif__cjson\cJSON\cJSON.c -o build\test_icon_gradient.exe`
   and `.\build\test_icon_gradient.exe`.
   This Windows host command compiles Expat directly, matching the generated

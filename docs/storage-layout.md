@@ -1,5 +1,15 @@
 # Storage layout and application-space ledger
 
+## 0.7.20 development build (2026-11-30)
+
+The ESP-IDF 6.1 production worktree build is **2,429,552 bytes**, leaving
+**1,764,752 bytes** in the 4 MiB app slot. SHA-256:
+`14c200b5ba592105eaec9d9efe0d66c97e04a654b8822bdd749994b861315aea`.
+Its matching editor pack is `web-f02c79eba670.gwp` (368,754 bytes, SHA-256
+`f02c79eba670f3f6dc5b0335bd358ba3037e3202d73c064a02adb50c594073b2`).
+App-slot headroom is not runtime memory. This build's installation and release
+status are tracked in the [change log](change-log.md).
+
 ## 0.7.19 release candidate (2026-11-29)
 
 The ESP-IDF 6.1 build from source commit `fe48a3d`, with fresh defaults,

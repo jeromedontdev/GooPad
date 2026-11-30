@@ -2198,45 +2198,75 @@ static void build_grid_screen(void)
                         image_drawn = pixels && fread(pixels, 1, bytes, image) == bytes;
                         fclose(image);
                         if (image_drawn) {
+                            lv_obj_t *image_obj = lv_image_create(tile);
+                            lv_obj_set_clickable(image_obj, false);
+                            cJSON *fa_icon = cJSON_GetObjectItemCaseSensitive(macro, "faIcon");
+                            cJSON *icon_gradient = cJSON_GetObjectItemCaseSensitive(macro, "iconGradient");
+                            goopad_cover_t placement = cover
+                                ? goopad_image_cover(alpha ? pixels + side * side * 2 : NULL, side, width, height)
+                                : (goopad_cover_t){.scale = icon_size * 256 / side};
+                            int scale = placement.scale, rendered_side = side;
+                            goopad_icon_outline_t outline;
+                            bool outline_valid = goopad_icon_outline_parse(macro, &outline);
+                            if (!outline_valid) ESP_LOGE(TAG, "Invalid icon outline for tile %d", index);
+                            else if (cJSON_IsString(fa_icon) && outline.width && !alpha)
+                                ESP_LOGW(TAG, "Icon outline requires an alpha asset for tile %d", index);
+                            if (cJSON_IsString(fa_icon) && alpha && icon_gradient) {
+                                goopad_icon_gradient_t spec;
+                                if (goopad_icon_gradient_parse(macro, &spec)) goopad_icon_gradient_apply(pixels, side, &spec);
+                                else ESP_LOGE(TAG, "Invalid icon gradient for tile %d", index);
+                            } else if (cJSON_IsString(fa_icon) && (cJSON_IsString(icon_color) || style)) {
+                                if (alpha && outline_valid && outline.width) {
+                                    uint16_t tint = goopad_icon_rgb565(lv_color_to_u32(icon_tint));
+                                    for (int p = 0; p < side * side; p++) {
+                                        pixels[p * 2] = tint & 255;
+                                        pixels[p * 2 + 1] = tint >> 8;
+                                    }
+                                } else {
+                                    lv_obj_set_style_image_recolor(image_obj, icon_tint, 0);
+                                    lv_obj_set_style_image_recolor_opa(image_obj, LV_OPA_COVER, 0);
+                                }
+                            }
+                            if (cJSON_IsString(fa_icon) && alpha && outline_valid && outline.width && scale > 0) {
+                                unsigned radius = (outline.width * 256u + scale - 1) / scale;
+                                unsigned padded = side + 2 * radius;
+                                size_t count = (size_t)padded * padded;
+                                uint8_t *expanded = heap_caps_malloc(count * 3, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+                                uint8_t *scratch = heap_caps_malloc(count + padded, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+                                if (expanded && scratch && goopad_icon_outline_apply(pixels, side, radius, outline.color, expanded, scratch)) {
+                                    free(pixels);
+                                    pixels = expanded;
+                                    rendered_side = padded;
+                                    bytes = count * 3;
+                                } else {
+                                    ESP_LOGE(TAG, "Could not allocate or render icon outline for tile %d", index);
+                                    free(expanded);
+                                }
+                                free(scratch);
+                            }
                             s_icon_buffers[index] = pixels;
                             lv_image_cache_drop(&s_icon_images[index]);
                             s_icon_images[index] = (lv_image_dsc_t) {
                                 .header = {
                                     .magic = LV_IMAGE_HEADER_MAGIC,
                                     .cf = alpha ? LV_COLOR_FORMAT_RGB565A8 : LV_COLOR_FORMAT_RGB565,
-                                    .w = side, .h = side, .stride = side * 2,
+                                    .w = rendered_side, .h = rendered_side, .stride = rendered_side * 2,
                                 },
                                 .data_size = bytes,
                                 .data = pixels,
                             };
-                            lv_obj_t *image_obj = lv_image_create(tile);
-                            lv_obj_set_clickable(image_obj, false);
-                            cJSON *fa_icon = cJSON_GetObjectItemCaseSensitive(macro, "faIcon");
-                            cJSON *icon_gradient = cJSON_GetObjectItemCaseSensitive(macro, "iconGradient");
-                            if (cJSON_IsString(fa_icon) && alpha && icon_gradient) {
-                                goopad_icon_gradient_t spec;
-                                if (goopad_icon_gradient_parse(macro, &spec)) goopad_icon_gradient_apply(pixels, side, &spec);
-                                else ESP_LOGE(TAG, "Invalid icon gradient for tile %d", index);
-                            } else if (cJSON_IsString(fa_icon) && (cJSON_IsString(icon_color) || style)) {
-                                lv_obj_set_style_image_recolor(image_obj, icon_tint, 0);
-                                lv_obj_set_style_image_recolor_opa(image_obj, LV_OPA_COVER, 0);
-                            }
                             lv_image_set_src(image_obj, &s_icon_images[index]);
-                            goopad_cover_t placement = cover
-                                ? goopad_image_cover(alpha ? pixels + side * side * 2 : NULL, side, width, height)
-                                : (goopad_cover_t){.scale = icon_size * 256 / side};
-                            int scale = placement.scale;
-                            if (cover) lv_image_set_pivot(image_obj, side / 2, side / 2);
+                            if (cover) lv_image_set_pivot(image_obj, rendered_side / 2, rendered_side / 2);
                             lv_image_set_scale(image_obj, scale);
                             lv_obj_align(image_obj, cover ? LV_ALIGN_CENTER : widget_icon ? LV_ALIGN_TOP_MID : LV_ALIGN_CENTER,
                                          cover ? placement.x : 0,
-                                         cover ? placement.y : widget_icon ? goopad_widget_image_top(widget_icon_y, icon_size, side) : icon_y);
+                                         cover ? placement.y : widget_icon ? goopad_widget_image_top(widget_icon_y, icon_size, rendered_side) : icon_y);
                             if (cover) {
                                 lv_obj_set_style_border_post(tile, true, 0);
                                 lv_obj_move_to_index(image_obj, surface_layers);
                             }
                             if (action_card)
-                                lv_obj_align(image_obj, LV_ALIGN_TOP_LEFT, 12 + (icon_size - side) / 2, 12 + (icon_size - side) / 2);
+                                lv_obj_align(image_obj, LV_ALIGN_TOP_LEFT, 12 + (icon_size - rendered_side) / 2, 12 + (icon_size - rendered_side) / 2);
                         } else free(pixels);
                     } else {
                         ESP_LOGW(TAG, "could not load icon for macro %d", index);

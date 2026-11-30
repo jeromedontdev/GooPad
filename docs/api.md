@@ -158,11 +158,17 @@ serialized into the HTTP request body. `homekitId` is a stable `s` plus 14
 lowercase hex digits; `homekitName` is 1–24 UTF-8 bytes. `iconColor` is an
 optional six-digit hex color for built-in symbols and Font Awesome; absence
 preserves the prior appearance.
-Optional `iconGradient` is `{start:"RRGGBB",end:"RRGGBB",direction:"vertical"|"horizontal"}`.
-It colors the alpha-masked Font Awesome image from top to bottom or left to
-right and takes precedence over `iconColor` and theme tint. Other visual types
-are unchanged. The SD asset is not rewritten. Older firmware ignores this field
-and displays the original image or solid tint; it does not display the gradient.
+Optional `iconGradient` is `{stops:[{color:"RRGGBB",position:0},...],direction:"vertical"|"horizontal"|"circle"}`;
+the two to six ordered stops follow the same bounds and endpoints as tile
+gradients. The legacy `{start:"RRGGBB",end:"RRGGBB",direction:"vertical"|"horizontal"}`
+form remains readable. The gradient takes precedence over `iconColor` and theme
+tint. Optional `iconOutline` is `{width:0..4,color:"RRGGBB"}`, with integer
+width in device pixels. Both affect only alpha-masked Font Awesome icons and
+are rendered in RAM without rewriting the SD asset. An outline temporarily
+requires an expanded RGB565A8 image and alpha scratch buffer; allocation or
+render failure is logged. Firmware 0.7.19 rejects the new multi-stop format:
+remove it or restore a compatible configuration before downgrading. Older
+releases may ignore the new effects.
 
 Optional tile text fields are `font` (`montserrat`, `lato`, `cousine`,
 `breeserif`, `abrilfatface`, `anton`, `archivoblack`, `lobster`, `pacifico`,

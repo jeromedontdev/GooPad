@@ -1457,6 +1457,7 @@ static bool validate_config(const char *json)
         cJSON *font_italic = cJSON_GetObjectItemCaseSensitive(item, "fontItalic");
         goopad_gradient_t gradient_spec;
         goopad_icon_gradient_t icon_gradient_spec;
+        goopad_icon_outline_t icon_outline_spec;
         cJSON *text_align = cJSON_GetObjectItemCaseSensitive(item, "textAlign");
         cJSON *text_decoration = cJSON_GetObjectItemCaseSensitive(item, "textDecoration");
         cJSON *text_spacing = cJSON_GetObjectItemCaseSensitive(item, "textSpacing");
@@ -1489,6 +1490,7 @@ static bool validate_config(const char *json)
         if (gif) gif_count++;
         valid = shared_valid && cJSON_IsObject(item) && goopad_gradient_parse(item, &gradient_spec) &&
                 goopad_icon_gradient_parse(item, &icon_gradient_spec) &&
+                goopad_icon_outline_parse(item, &icon_outline_spec) &&
                 (!font_bold || cJSON_IsBool(font_bold)) && (!font_italic || cJSON_IsBool(font_italic)) &&
                 (!news_count || (cJSON_IsNumber(news_count) && news_count->valuedouble == news_count->valueint &&
                     news_count->valueint >= 1 && news_count->valueint <= GOOPAD_NEWS_HEADLINES)) &&

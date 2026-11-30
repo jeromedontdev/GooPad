@@ -895,19 +895,35 @@ globalThis.runGooPadEditorTests = async function () {
   reset({pageCount:1,macros:[fa]});selectTile(0);
   check(document.querySelector('[data-k="iconColor"]').value.toUpperCase()==="#FFFFFF" && !!document.querySelector('[data-tile="0"] img'),"Existing Font Awesome icons retain their original color");
   change("iconColor","#FF8800");
-  check(document.querySelector('[data-tile="0"] .icon-mask')?.style.getPropertyValue("--icon-color")==="#FF8800","Font Awesome preview uses the chosen tint");
-  document.querySelector("[data-icon-gradient-enabled]").click();
-  const gradientEnd=document.querySelector("[data-icon-gradient-end]");gradientEnd.value="#0033ff";gradientEnd.dispatchEvent(new Event("input"));
+  check(document.querySelector('[data-tile="0"] .icon-paint')?.style.getPropertyValue("--icon-color")==="#FF8800","Font Awesome preview uses the chosen tint");
+  check(!document.querySelector("[data-icon-gradient] input[type=checkbox]"),"Icon gradient has no enable checkbox");
+  document.querySelector("[data-icon-gradient] .gradient-rail button:last-child").click();
+  const gradientEnd=document.querySelector("[data-icon-gradient-color]");gradientEnd.value="#0033ff";gradientEnd.dispatchEvent(new Event("input"));
   const gradientDirection=document.querySelector("[data-icon-gradient-direction]");gradientDirection.value="horizontal";gradientDirection.dispatchEvent(new Event("change"));
-  check(fa.iconGradient.end==="0033FF"&&fa.iconGradient.direction==="horizontal"&&document.querySelector('[data-tile="0"] .icon-mask').style.getPropertyValue("--icon-color").includes("to right"),"Font Awesome gradient controls update the draft and preview");
+  check(fa.iconGradient.stops[1].color==="0033FF"&&fa.iconGradient.direction==="horizontal"&&document.querySelector('[data-tile="0"] .icon-paint').style.getPropertyValue("--icon-color").includes("to right"),"Font Awesome gradient controls update the draft and preview");
+  document.querySelector("[data-icon-gradient-add]").click();
+  const iconPosition=document.querySelector("[data-icon-gradient-position]");iconPosition.value="35";iconPosition.dispatchEvent(new Event("input"));
+  check(fa.iconGradient.stops.length===3&&fa.iconGradient.stops[1].position===35,"Icon gradient supports movable intermediate stops");
+  for(let i=0;i<3;i++)document.querySelector("[data-icon-gradient-add]").click();
+  check(fa.iconGradient.stops.length===6&&document.querySelector("[data-icon-gradient-add]").disabled,"Icon gradient caps at six stops");
+  document.querySelector("[data-icon-gradient-remove]").click();
+  check(fa.iconGradient.stops.length===5,"Icon gradient supports removing a stop");
+  const iconDirection=document.querySelector("[data-icon-gradient-direction]");iconDirection.value="circle";iconDirection.dispatchEvent(new Event("change"));
+  check(document.querySelector('[data-tile="0"] .icon-paint').style.getPropertyValue("--icon-color").includes("radial-gradient"),"Circular icon gradient is previewed");
+  const outlineWidth=document.querySelector("[data-icon-outline-width]");outlineWidth.value="2";outlineWidth.dispatchEvent(new Event("change"));
+  check(fa.iconOutline.width===2&&!!document.querySelector('[data-tile="0"] .icon-mask').style.filter,"Icon outline is stored and previewed");
   prepareMacroAction(fa,0);
-  check(JSON.parse(JSON.stringify(fa)).iconGradient.end==="0033FF","Font Awesome gradient survives config serialization");
+  check(JSON.parse(JSON.stringify(fa)).iconGradient.stops.at(-1).color==="0033FF","Font Awesome gradient survives config serialization");
   const widgetGraphic=document.createElement("span");drawWidgetIcon(widgetGraphic,fa);
-  check(widgetGraphic.querySelector(".icon-mask").style.getPropertyValue("--icon-color").includes("to right"),"Custom widget icons use the same gradient preview");
+  check(widgetGraphic.querySelector(".icon-paint").style.getPropertyValue("--icon-color").includes("radial-gradient")&&!!widgetGraphic.querySelector(".icon-mask").style.filter,"Custom widget icons use the same gradient and outline preview");
+  const legacyIcon={...fa,iconGradient:{start:"FF0000",end:"0000FF",direction:"vertical"}};prepareMacroAction(legacyIcon,0);
+  check(previewIconPaint(legacyIcon).includes("#FF0000 0%")&&previewIconPaint(legacyIcon).includes("#0000FF 100%"),"Legacy two-color icon gradients remain supported");
   let badIconGradient=false;try{prepareMacroAction({...fa,iconGradient:{start:"bad",end:"123456",direction:"vertical"}},0)}catch{badIconGradient=true}
   check(badIconGradient,"Malformed icon gradients are rejected");
-  document.querySelector("[data-icon-gradient-enabled]").click();
-  check(!fa.iconGradient&&document.querySelector('[data-tile="0"] .icon-mask').style.getPropertyValue("--icon-color")==="#FF8800","Disabling the gradient restores the icon tint");
+  let badIconOutline=false;try{prepareMacroAction({...fa,iconOutline:{width:5,color:"000000"}},0)}catch{badIconOutline=true}
+  check(badIconOutline,"Out-of-range icon outlines are rejected");
+  document.querySelector("[data-icon-gradient-reset]").click();
+  check(!fa.iconGradient&&document.querySelector('[data-tile="0"] .icon-paint').style.getPropertyValue("--icon-color")==="#FF8800","Resetting the gradient restores the icon tint");
   fa.faIcon=undefined;fa.iconSource="image";preview();
   check(!!document.querySelector('[data-tile="0"] img') && !document.querySelector('[data-tile="0"] .icon-mask'),"Uploaded images are not tinted");
   reset({pageCount:1,macros:[{...emptyMacro(),sound:"chime",name:"Test",icon:"★",widgetLayout:"classic",font:"lato",textSize:20}]});selectTile(0);
@@ -917,6 +933,12 @@ globalThis.runGooPadEditorTests = async function () {
   cfg.macros[0].name="";cfg.macros[0].shape="circle";cfg.macros[0].visualScale=50;preview();
   const circle=document.querySelector('[data-tile="0"]'),circleIcon=circle.querySelector(".ico").getBoundingClientRect(),circleBox=circle.getBoundingClientRect();
   check(Math.abs((circleIcon.left+circleIcon.right-circleBox.left-circleBox.right)/2)<1&&Math.abs((circleIcon.top+circleIcon.bottom-circleBox.top-circleBox.bottom)/2)<1,"Unlabelled circle icons remain centered at reduced visual size");
+  await document.fonts.load('36px "Press Start Preview"');
+  reset({cols:2,rows:2,pageCount:1,macros:[{...emptyMacro(),actionMode:"widget",widget:"now_playing",widgetGraphic:"custom_icon",widgetLayout:"classic",faIcon:"solid:star",iconSource:"fontawesome",iconColor:"FFFFFF",imagePreview:"data:image/png;base64,AA==",font:"pressstart2p",widgetTextSize:40}]});selectTile(0);
+  const widgetTile=document.querySelector('[data-tile="0"]'),graphicBox=widgetTile.querySelector(".widget-graphic").getBoundingClientRect(),maskBox=widgetTile.querySelector(".icon-mask").getBoundingClientRect(),tileBox=widgetTile.getBoundingClientRect();
+  check(Math.abs((maskBox.left+maskBox.right-tileBox.left-tileBox.right)/2)<1&&Math.abs(graphicBox.top-tileBox.top-8*scale)<2,"Widget icon is centered and aligned to the device's top inset");
+  const reading=widgetTile.querySelector(".widget");reading.textContent="No media";fitWidgetPreview(reading,cfg.macros[0]);
+  check(Math.abs(parseFloat(reading.style.fontSize)-36*scale)<1&&reading.style.whiteSpace==="pre-wrap"&&reading.getBoundingClientRect().height>parseFloat(reading.style.lineHeight)*1.5,"Long widget readings wrap before choosing a smaller font");
   reset({pageCount:1,macros:[{...make(0),color:"123456",textColor:"FEDCBA",tileName:"Legacy"}]}); selectTile(0);
   check(document.querySelector(".macro-fields").firstElementChild.querySelector('[data-k="actionMode"]'), "Button type is the first tile setting");
   change("name","Visible");
@@ -1199,7 +1221,7 @@ globalThis.runGooPadEditorTests = async function () {
       layouts++;
       const range=document.createRange(); range.selectNodeContents(el);
       const bounds=range.getBoundingClientRect(), box=el.closest("button").getBoundingClientRect();
-      check(bounds.left>=box.left+1 && bounds.right<=box.right-1 && bounds.top>=box.top+1 && bounds.bottom<=box.bottom-1 && el.scrollHeight<=el.clientHeight+1,
+      check(bounds.left>=box.left+1 && bounds.right<=box.right-1 && bounds.top>=box.top+1 && bounds.bottom<=box.bottom-1 && getComputedStyle(el).overflow==="visible",
        `Text clipped: ${cols}x${rows} ${shape} ${size} ${name} ${el.dataset.widget}`);
       const heading=el.closest("button").querySelector(".widget-heading");
       if(heading){const h=heading.getBoundingClientRect();check(h.bottom<=bounds.top+1,`Heading overlaps reading: ${cols}x${rows} ${shape} ${size} ${name} ${el.dataset.widget}`)}

@@ -1940,3 +1940,7 @@ not a complete historical changelog.
   before an app-only update; then test the display and run the device soak
   before release. Earlier 0.7.16 storage and 0.7.18 interruption findings remain
   unresolved. Source commit and push are pending.
+
+- **Source publication:** commit `821a153` was pushed to the GooPad product
+  remote. Git reported permission denied while cleaning an unrelated worktree
+  entry. No binary or release was published; device validation remains pending.

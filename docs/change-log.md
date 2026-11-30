@@ -2064,3 +2064,42 @@ not a complete historical changelog.
   were built and Defender-scanned. Installation, the new-device soak, frozen
   updater test and publication remain pending. No physical gradient or outline
   has yet been verified.
+
+## 2026-11-30 - 0.7.20 installation and delivery checks
+
+- **Build and compatibility:** production ESP-IDF 6.1 reconfigure/build from
+  clean source commit `86f7b88` passed; its measured app and editor resource
+  are recorded in [storage-layout.md](storage-layout.md).
+  Existing configurations remain intact; firmware 0.7.19 rejects the new
+  multi-stop icon gradient format, so remove it or restore a compatible
+  configuration before downgrade.
+- **Installation:** after checking COM9 identity, the partition table, both
+  previous images and an encrypted current-storage baseline, certificate-pinned
+  HTTPS installed only the 0.7.20 app and matching editor resource. The served
+  editor matched source. Active 0.7.20 and recovery 0.7.19 images, unchanged
+  saved configuration and primary NVS, active HomeKit bridge, protected pairing
+  and ownership records, and the expected HomeKit version transition were
+  verified. No NVS, SD data or OTA metadata was erased or formatted.
+- **Soak:** the 300.101-second pinned read-only run collected 20 samples,
+  zero errors and reboots, and 36 PC network-lock timeout warnings
+  (`type=2`, `result=263`, `detail=4`), a warning also observed in earlier
+  soaks. Internal free memory was 38,979 to 38,719 bytes, minimum 35,319;
+  PSRAM was 3,309,596 to 3,314,532 bytes, minimum 3,261,076. The saved
+  configuration remained unchanged. This soak did not exercise icon gradients
+  or outlines because none is configured on the device.
+- **Packaging:** the isolated frozen legacy updater/installer/restart chain
+  passed 61 samples in 300.01 seconds with no errors and preserved its test
+  configuration and identity. All 1,026 Companion ZIP entries matched the
+  scanned package; three test-created bytecode files were not in the ZIP.
+  The SD bundle retained both current and recovery editor resources and passed
+  digest and CRC checks. Eight release-candidate assets and their checksums
+  were prepared; an initial preparation attempt caught a mistyped expected ZIP
+  digest before writing assets, and the corrected attempt passed. Windows
+  packages remain unsigned.
+- **Delivery/remaining:** source commit `86f7b88` was pushed to the GooPad
+  product remote. Publication is blocked pending a physical preview-to-display
+  comparison and gradient/outline check: the user must apply a gradient icon or
+  specifically approve a temporary configuration change. Refresh candidate
+  build-input metadata and checksums from the final release commit before
+  publishing, then verify the uploaded assets. The earlier 0.7.16 NVS
+  discrepancy and first 0.7.18 soak interruption remain unexplained.

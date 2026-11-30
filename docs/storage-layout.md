@@ -10,6 +10,10 @@ Its matching editor pack is `web-f02c79eba670.gwp` (368,754 bytes, SHA-256
 App-slot headroom is not runtime memory. This build's installation and release
 status are tracked in the [change log](change-log.md).
 
+The subsequent production reconfigure/build from clean source commit `86f7b88`
+has the same size, headroom and matching editor pack. Its firmware SHA-256 is
+`b8e20692c80273840e8baa1bf30ee8ee25a4ee9f76ee2dcc34038a398f4e9b64`.
+
 ## 0.7.19 release candidate (2026-11-29)
 
 The ESP-IDF 6.1 build from source commit `fe48a3d`, with fresh defaults,

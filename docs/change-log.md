@@ -1944,3 +1944,15 @@ not a complete historical changelog.
 - **Source publication:** commit `821a153` was pushed to the GooPad product
   remote. Git reported permission denied while cleaning an unrelated worktree
   entry. No binary or release was published; device validation remains pending.
+
+## 2026-11-29 - 0.7.19 release preparation
+
+- **Request:** build, safely install on COM9, validate and publish the preview
+  and icon-gradient changes. Firmware and Companion versions are advanced to
+  0.7.19; no configuration or storage migration is introduced.
+- **Status:** preparation only. A committed-source build, device/recovery
+  identity checks, app-only installation, post-update validation, soak,
+  packaging and publication remain pending.
+- **Local tests:** `C:\Temp\GooPad-0716-test-venv\Scripts\python.exe -m
+  unittest discover -s tests -p test_companion.py` passed 47 tests, and
+  `.\tests\Test-ReleasePackaging.ps1` passed with mock flash artifacts.

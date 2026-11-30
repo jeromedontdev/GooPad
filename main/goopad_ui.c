@@ -8,6 +8,7 @@
 #include "goopad_layout.h"
 #include "goopad_glass.h"
 #include "goopad_gradient.h"
+#include "goopad_icon_gradient.h"
 #include "src/misc/cache/instance/lv_image_cache.h"
 #include "src/misc/lv_text_private.h"
 
@@ -2210,12 +2211,17 @@ static void build_grid_screen(void)
                             };
                             lv_obj_t *image_obj = lv_image_create(tile);
                             lv_obj_set_clickable(image_obj, false);
-                            lv_image_set_src(image_obj, &s_icon_images[index]);
                             cJSON *fa_icon = cJSON_GetObjectItemCaseSensitive(macro, "faIcon");
-                            if (cJSON_IsString(fa_icon) && (cJSON_IsString(icon_color) || style)) {
+                            cJSON *icon_gradient = cJSON_GetObjectItemCaseSensitive(macro, "iconGradient");
+                            if (cJSON_IsString(fa_icon) && alpha && icon_gradient) {
+                                goopad_icon_gradient_t spec;
+                                if (goopad_icon_gradient_parse(macro, &spec)) goopad_icon_gradient_apply(pixels, side, &spec);
+                                else ESP_LOGE(TAG, "Invalid icon gradient for tile %d", index);
+                            } else if (cJSON_IsString(fa_icon) && (cJSON_IsString(icon_color) || style)) {
                                 lv_obj_set_style_image_recolor(image_obj, icon_tint, 0);
                                 lv_obj_set_style_image_recolor_opa(image_obj, LV_OPA_COVER, 0);
                             }
+                            lv_image_set_src(image_obj, &s_icon_images[index]);
                             goopad_cover_t placement = cover
                                 ? goopad_image_cover(alpha ? pixels + side * side * 2 : NULL, side, width, height)
                                 : (goopad_cover_t){.scale = icon_size * 256 / side};

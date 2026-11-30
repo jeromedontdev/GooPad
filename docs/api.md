@@ -158,6 +158,11 @@ serialized into the HTTP request body. `homekitId` is a stable `s` plus 14
 lowercase hex digits; `homekitName` is 1–24 UTF-8 bytes. `iconColor` is an
 optional six-digit hex color for built-in symbols and Font Awesome; absence
 preserves the prior appearance.
+Optional `iconGradient` is `{start:"RRGGBB",end:"RRGGBB",direction:"vertical"|"horizontal"}`.
+It colors the alpha-masked Font Awesome image from top to bottom or left to
+right and takes precedence over `iconColor` and theme tint. Other visual types
+are unchanged. The SD asset is not rewritten. Older firmware ignores this field
+and displays the original image or solid tint; it does not display the gradient.
 
 Optional tile text fields are `font` (`montserrat`, `lato`, `cousine`,
 `breeserif`, `abrilfatface`, `anton`, `archivoblack`, `lobster`, `pacifico`,

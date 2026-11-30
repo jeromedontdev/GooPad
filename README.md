@@ -67,7 +67,8 @@ changes.
 The workspace navigation keeps Tiles, Settings and About available on desktop
 and mobile; the website theme is independent of the device theme.
 Grid positions, spacing and enlarged tile dimensions follow the device layout,
-but the browser preview is an approximation: fonts, live data, animations,
+and label sizes use the device's available font sizes and display scale.
+The browser preview is still an approximation: fonts, live data, animations,
 glass effects and hardware rendering can differ from the physical screen.
 New empty tiles show a **Choose an action** prompt until a type is selected.
 Action cards and compact choices replace common dropdowns; use Tab and arrow
@@ -248,6 +249,10 @@ outline color or remove its outline. Action tiles also support a custom
 two-color vertical gradient and three icon/image sizes; set both colors alike
 for a solid tile. GIFs set to fill the tile ignore the visual-size setting.
 **Icon color** independently tints built-in symbols and Font Awesome icons.
+For Font Awesome, enable **Gradient on Font Awesome icon** and choose two
+colors and a vertical or horizontal direction. The gradient takes precedence
+over icon color; disabling it restores the prior tint. Older firmware ignores
+the gradient and displays the original icon or tint.
 Full-color emoji, uploaded images and GIFs retain their original colors. Use
 **Use default color** to restore the previous appearance.
 Existing page-navigation tiles continue to work until cleared or changed, but

@@ -1905,3 +1905,38 @@ not a complete historical changelog.
   difference remain unexplained. Actual physical HomeKit control after the
   update has not been exercised by the automated tests. Windows packages are
   unsigned.
+
+## 2026-11-29 - Preview alignment and Font Awesome icon gradients
+
+- **Request/changes:** align classic and layered preview visuals with device
+  placement, scale caption sizes to the display and the device's available
+  font variants, and add two-color horizontal/vertical Font Awesome gradients.
+  The editor, config validator and renderer support the new optional field.
+  Gradients use the existing alpha image in RAM; SD assets are not rewritten.
+  Other images, built-in symbols, emoji and GIFs retain their existing colors.
+  Browser fonts and widget fitting remain approximations of LVGL.
+- **Compatibility:** existing configurations are unchanged until edited.
+  Older firmware ignores `iconGradient` and renders the old solid tint or
+  original image. Configuration, pairing and recovery storage were not changed.
+- **Validation:** local browser `runGooPadEditorTests()` passed 7,396 checks
+  across 2,520 layouts, including geometry, size, gradient controls and
+  serialization. Its first run after the change exposed a 0.05-pixel overlap
+  from browser rounding; the overlap check now allows half a pixel. The native
+  `test_icon_gradient.exe` passed parsing, directions, endpoints, midpoint and
+  alpha-preservation tests. `python -m unittest discover -s tests -p
+  test_web_resources.py -v` passed four tests. ESP-IDF 6.1 `reconfigure build`
+  passed with fresh defaults, HomeKit, NVS block device and PSRAM enabled.
+  The worktree app is 2,427,312 bytes, with 1,766,992 bytes free in its 4 MiB
+  slot; SHA-256 `9479e4358503558e93839b70225989bdca7ba7b3de9d27853995142dd43f8b2c`.
+  It references `web-234fba576854.gwp`, whose SHA-256 is
+  `234fba5768540f4949199f8d8e31a31ca1c6826e005e5847586cb68515b6466a`.
+- **Delivery/remaining:** not installed, physically validated, soaked or
+  released. This development build still reports the already published
+  0.7.18 version and must not be installed or released as that version.
+  A CH340 serial device was observed but not identified as the target; pinned
+  HTTPS, credentials, running/recovery slots and protected-storage baseline
+  were not verified in this session. Increment the candidate version, rebuild
+  from committed source, identify the board and verify recovery and storage
+  before an app-only update; then test the display and run the device soak
+  before release. Earlier 0.7.16 storage and 0.7.18 interruption findings remain
+  unresolved. Source commit and push are pending.

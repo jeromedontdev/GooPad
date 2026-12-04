@@ -3210,6 +3210,7 @@ static void live_widget_task(void *arg)
     int64_t news_updated[32] = {0};
     unsigned news_source_index[32] = {0};
     int64_t next_nws_request = 0;
+    unsigned next_widget = 0;
     while (true) {
         goopad_get_config(config_json, CONFIG_MAX_BYTES + 1);
         cJSON *root = cJSON_Parse(config_json);
@@ -3219,7 +3220,9 @@ static void live_widget_task(void *arg)
         bool pending_ready = false;
         bool connected = s_connected;
         bool time_ready = time(NULL) >= 1577836800;
-        for (unsigned i = 0; i < 32; i++) {
+        unsigned first_widget = next_widget;
+        for (unsigned offset = 0; offset < 32; offset++) {
+            unsigned i = (first_widget + offset) % 32;
             cJSON *item = cJSON_IsArray(macros) ? cJSON_GetArrayItem(macros, i) : NULL;
             cJSON *mode = item ? cJSON_GetObjectItemCaseSensitive(item, "actionMode") : NULL;
             cJSON *widget = item ? cJSON_GetObjectItemCaseSensitive(item, "widget") : NULL;
@@ -3374,6 +3377,7 @@ static void live_widget_task(void *arg)
                 continue;
             }
             fetched = true;
+            next_widget = (i + 1) % 32;
             next[i] = now + interval;
             if (!s_connected) {
                 set_live_waiting(i, "Wi-Fi unavailable");
@@ -3437,6 +3441,9 @@ static void live_widget_task(void *arg)
                 retry_soon = true;
                 continue;
             }
+            if (result != ESP_OK)
+                ESP_LOGW(TAG, "Live widget %u request failed: %s (HTTP %d)",
+                         i + 1, esp_err_to_name(result), status);
             bool rss_valid = rss && result == ESP_OK && status == 200 &&
                              goopad_news_parser_finish(parser);
             goopad_news_parser_free(parser);

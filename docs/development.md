@@ -211,6 +211,15 @@ and verify the actual listening process path, not just the default location.
 Run the smallest relevant tests first, then hardware validation when behavior
 depends on the board:
 
+* **Widget refresh and poll fairness:** `.\tests\Test-WidgetRefresh.ps1` uses
+  Zig to compile the actual UI update function and live-worker admission
+  blocks against host mocks. It checks hidden-page/overlay rendering suppression,
+  GIF pause/resume during page motion, destination catch-up, hidden Pomodoro
+  transitions and stopwatch elapsed time, round-robin retry fairness, due times
+  and NWS request spacing. `python -m unittest discover -s tests -p
+  test_ui_cache.py -v` separately checks actual frame capture and refresh
+  deferral during page/menu motion. Neither measures physical animation
+  smoothness, long-run display integrity or provider availability.
 * **Release packaging:** `.\tests\Test-ReleasePackaging.ps1` uses isolated fake
   build artifacts and a mocked esptool; it never flashes a device.
 * **Configuration migration:** with Zig:

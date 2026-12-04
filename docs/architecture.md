@@ -88,6 +88,9 @@ build directory matches the current source, SDK or configuration.
    page count. A reboot starts on page one. Compact layouts maintain a map back
    to original macro indices. GIF decoding and widget updates pause
    while pages scroll and refresh at scroll end.
+   At rest, only visible-page widget text/graphics update; hidden pages keep
+   their cached appearance until visited. Pomodoro transitions remain active
+   off screen, and stopwatches derive elapsed time from monotonic timestamps.
    Glass backdrop/tint children precede filled visuals, which precede headings
    and captions. Multi-stop gradient descriptors and emphasized-font wrappers
    are PSRAM-owned and freed only after their LVGL objects are deleted.
@@ -176,6 +179,10 @@ sync and retain compatibility with existing saved layouts.
   when idle. A widget blocked on startup becomes due as soon as both Wi-Fi
   and time are ready; previously fetched widgets keep their provider intervals.
   Requests remain serialized and manual actions retain priority.
+  Live-widget admission rotates after each attempted tile, including a
+  deferral/preemption, so a repeatedly deferred low-index tile cannot
+  monopolize every retry. Hidden tiles retain the same provider intervals;
+  rendering visibility does not currently change network polling.
   Button actions are handled in order by one worker with a bounded queue of
   four waiting actions; a full queue is reported rather than silently dropping
   an action. For repeated requests to the same pinned Companion URL and

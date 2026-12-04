@@ -101,6 +101,10 @@ tiles beyond that limit. Turn off **Compact Configured Tiles** to edit pages.
 Page changes apply when you save. GooPad stays on the nearest current page when
 the layout reloads, or moves to the last page if that page was removed. A device
 restart returns to the first page.
+Hidden pages skip widget text and graphic updates and pause GIFs; stopwatches
+and Pomodoro state still advance. The destination refreshes after scrolling
+settles, retaining cached-page swipes. Network polling is separate and still
+runs for hidden pages; see the [refresh inventory](docs/cpu-memory-map.md#widget-refresh-inventory).
 Open **Layout Settings** below the preview to change the grid and enable
 **Hide Empty Tiles (keep positions)** to remove empty
 boxes without shifting configured tiles or removing pages. The preview's empty

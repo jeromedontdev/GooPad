@@ -1,5 +1,18 @@
 # Storage layout and application-space ledger
 
+## Refresh investigation development build (2026-12-04)
+
+The fresh-default ESP-IDF 6.1 production `reconfigure build` is
+**2,430,096 bytes**, leaving **1,764,208 bytes** in the 4 MiB app slot.
+SHA-256:
+`9743100554a5cd545e5c08ae807086af9f9e3eba1afcd1f67734e8951a4d1b8f`.
+The matching editor remains `web-f02c79eba670.gwp`, with the digest recorded
+below. This local worktree validation build still reports **0.7.20**; it is
+not installed or released and must not replace an existing version's assets.
+Assign a new candidate version and rebuild from committed source before
+device installation or release. Runtime PSRAM/headroom and long-run display
+integrity were not measured. See the [change log](change-log.md).
+
 ## 0.7.20 development build (2026-11-30)
 
 The ESP-IDF 6.1 production worktree build is **2,429,552 bytes**, leaving

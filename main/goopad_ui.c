@@ -354,6 +354,22 @@ static void update_widgets(void)
     }
     for (unsigned i = 0; i < MAX_MACROS; i++) {
         if (s_widget_labels[i]) {
+            if (s_widget_types[i] == 9) {
+                int64_t remaining = s_stopwatch_elapsed[i];
+                if (s_stopwatch_running[i]) remaining -= esp_timer_get_time() - s_stopwatch_started[i];
+                if (remaining <= 0) {
+                    s_stopwatch_running[i] = false;
+                    s_pomodoro_break[i] = !s_pomodoro_break[i];
+                    s_stopwatch_elapsed[i] = (s_pomodoro_break[i] ? s_break_minutes[i] : s_focus_minutes[i]) * 60LL * 1000000;
+                    esp_err_t sound = hw_audio_play_sound("chime", NULL);
+                    if (sound != ESP_OK) ESP_LOGW(TAG, "Pomodoro alert: %s", esp_err_to_name(sound));
+                }
+            }
+            /* Keep cached hidden pages intact until they become the settled
+             * destination; timer state above must still advance off screen. */
+            int left = s_macro_page[i] * s_page_width;
+            if (s_macro_page[i] < 0 || left + s_page_width <= scroll_x ||
+                left >= scroll_x + s_page_width || s_info_overlay) continue;
             char text[768];
             if (s_widget_types[i] == 4) {
                 if (!synced) strlcpy(text, "Sync time\nin the website", sizeof(text));
@@ -371,14 +387,6 @@ static void update_widgets(void)
             } else if (s_widget_types[i] == 9) {
                 int64_t remaining = s_stopwatch_elapsed[i];
                 if (s_stopwatch_running[i]) remaining -= esp_timer_get_time() - s_stopwatch_started[i];
-                if (remaining <= 0) {
-                    s_stopwatch_running[i] = false;
-                    s_pomodoro_break[i] = !s_pomodoro_break[i];
-                    remaining = (s_pomodoro_break[i] ? s_break_minutes[i] : s_focus_minutes[i]) * 60LL * 1000000;
-                    s_stopwatch_elapsed[i] = remaining;
-                    esp_err_t sound = hw_audio_play_sound("chime", NULL);
-                    if (sound != ESP_OK) ESP_LOGW(TAG, "Pomodoro alert: %s", esp_err_to_name(sound));
-                }
                 int64_t seconds = (remaining + 999999) / 1000000;
                 snprintf(text, sizeof(text), "%s\n%02lld:%02lld",
                     s_pomodoro_break[i] ? "Break" : "Focus",

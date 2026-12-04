@@ -30,6 +30,74 @@ demonstrate a reliable gain. LVGL objects and draw state are not freely
 thread-safe: worker threads must publish data, not mutate the UI without its
 lock. Do not hold that lock over network or SD operations.
 
+## Widget refresh inventory
+
+Source review on 2026-12-04 found these existing network intervals. They are
+unchanged by the hidden-page rendering/fairness fix. All configured pages poll,
+not just the visible page. Intervals are scheduling targets, not freshness
+guarantees: requests serialize and can wait for connectivity, time, memory,
+foreground actions or Companion media admission.
+
+| Data | Current interval | Possible lower-load policy (not implemented) |
+| --- | --- | --- |
+| Weather | 15 minutes | Keep |
+| Air quality | 30 minutes | Keep |
+| NWS alerts | 60 seconds; global 30-second request spacing | Keep; do not silently reduce alert freshness |
+| Home Assistant state | 30 seconds | Keep unless explicitly opting into slower hidden-state updates |
+| Currency / Alpha Vantage stock | 6 hours | Keep; avoid extra quota-consuming refreshes on navigation |
+| Coinbase crypto | 5 minutes | 10 minutes |
+| Finnhub stock | 60 seconds | 5 minutes |
+| Single-source news | 10 minutes | Keep |
+| Multi-source news | One source fetched/displayed every 60 seconds | Separate cached source rotation from per-source 10-minute fetches |
+| GitHub counters | 30 minutes | Keep |
+| Companion | Normally 2 seconds after processing; 500 ms with media enabled | Requires separating media responsiveness from slower sensor/counter needs |
+
+The UI checks widgets every 500 ms, changes labels only when their text differs,
+and moves analog clock hands only when the minute changes. Hidden-page text
+formatting, font fitting and graphic updates are now skipped; their cached
+page images remain available during swipes. GIFs already paused off screen
+and during swipes. The settled destination catches up immediately. Hidden
+stopwatches retain elapsed time and Pomodoro transitions/sounds are preserved;
+daily alarms use their independent worker. Page/menu motion still defers UI
+updates, including Pomodoro checks, until motion ends.
+
+The network worker now rotates its first candidate after each attempted tile,
+including deferral/preemption. Previously, a tile retried after one second could
+be due again at the start of every pass and starve higher-index tiles. This
+fix does not change request admission, foreground priority or provider quotas.
+
+### Availability and display investigation limits
+
+News, weather and stocks use different providers but share Wi-Fi, DNS, TLS,
+memory admission and one outbound lock. A common interruption is plausible,
+not established from the reported symptoms. Deferral currently replaces a
+reading with `Update deferred`; one failed fetch replaces good data rather
+than retaining a visibly marked stale reading. Generic transport/server
+failures normally retry after five minutes, but news uses its normal source
+interval and explicit provider errors can wait their normal interval too.
+Logs now include the tile index, transport error name and HTTP status for
+failed non-preempted requests, without URLs, keys or content. Existing numeric
+diagnostics record transport result/status but do not identify the tile.
+
+Polling less often off screen should be a separate explicit freshness policy,
+with visible-page admission and stale indicators; simply lengthening all
+intervals would also worsen recovery after failures. A proposed noncritical
+hidden-page minimum is 30 minutes, with overdue data queued, not fetched
+synchronously on the LVGL thread, when shown. This is not implemented.
+
+GIF stutter coinciding with updates is consistent with shared LVGL font-fitting
+work and CPU/PSRAM contention, but requires matched device measurements before
+claiming a fix. The display uses two PSRAM framebuffers, two 10-line internal
+bounce buffers, a 12 MHz pixel clock and the SDK's frame-buffer-complete callback.
+Defaults already enable `CONFIG_LCD_RGB_RESTART_IN_VSYNC`, with instructions
+and rodata in PSRAM. The installed configuration must be checked separately.
+Skewed horizontal lines could involve scanout underflow or buffer ownership;
+neither is proven. Panel timing and synchronization have not been changed.
+Reproduce with normal GIF/data load, collect pinned read-only diagnostics and
+local redacted serial errors, verify active settings, then observe beyond the
+reported failure window. A five-minute soak alone cannot certify extended
+runtime display integrity.
+
 ## Memory and bandwidth
 
 | Resource | Current design / budget |

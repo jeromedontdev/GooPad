@@ -2103,3 +2103,58 @@ not a complete historical changelog.
   build-input metadata and checksums from the final release commit before
   publishing, then verify the uploaded assets. The earlier 0.7.16 NVS
   discrepancy and first 0.7.18 soak interruption remain unexplained.
+
+## 2026-12-04 - Refresh contention and hidden-page rendering
+
+- **Request:** investigate simultaneous news/weather/stock unavailability,
+  GIF stutter around refreshes, long-run skewed display lines and unnecessary
+  work for hidden tiles; evaluate refresh frequencies without harming swipes.
+- **Changes:** hidden-page and Info-overlay widget text/graphics no longer
+  format, fit fonts or invalidate page caches. Cached swipes and settled-page
+  catch-up remain; off-screen GIF pausing already existed. Hidden Pomodoro
+  state/sounds and stopwatch elapsed time are retained. The serialized live
+  worker now rotates admission after every attempted tile, including deferred
+  and preempted attempts, preventing repeated low-index retries from starving
+  due peers. Failed non-preempted requests log transport error name, tile
+  index and HTTP status without endpoint/key/content data.
+- **Evaluation/compatibility:** the refresh inventory and lower-load proposals
+  are in [cpu-memory-map.md](cpu-memory-map.md#widget-refresh-inventory).
+  Existing provider intervals, hidden-page network polling, error display,
+  manual-action priority, quotas, configuration and storage formats are
+  unchanged. No migration or new downgrade restriction is introduced. The
+  unanswered policy/deployment prompt was resolved conservatively: no new
+  freshness policy, panel timing changes or device installation.
+- **Validation:** `.\tests\Test-WidgetRefresh.ps1` passed with Zig
+  `-Wall -Wextra -Werror`, covering actual UI updates and poll-admission blocks:
+  no hidden rendering, GIF scroll pause/resume, destination catch-up, hidden
+  timer transitions, due times, retry fairness, wraparound and NWS spacing.
+  Running the same harness against the original UI and, separately, original
+  admission loop produced the expected assertion failures. `python -m unittest
+  discover -s tests -p test_ui_cache.py -v` passed one test; the corresponding
+  `test_web_resources.py` command passed four tests. Native network streaming,
+  priority/preemption, deadline, redirect and bounded-response tests passed
+  using `zig cc -Wall -Wextra -Werror -I tests\network_stubs -I main
+  main\goopad_network.c tests\test_network.c`. PowerShell parser and
+  `git diff --check` passed.
+- **Build:** fresh-default ESP-IDF 6.1 `reconfigure build` passed in
+  `C:\Temp\GooPad-idf-refresh-20261204`, with HomeKit, NVS block storage,
+  PSRAM-first LVGL allocation, compressed fonts and VSYNC restart enabled,
+  hardware AES disabled and no render/capacity diagnostic flags. Existing
+  LVGL deprecation and SDK unused-function warnings remain. The 2,430,096-byte
+  application leaves 1,764,208 bytes; image/editor identities are in
+  [storage-layout.md](storage-layout.md). It still reports 0.7.20 and is a
+  validation-only build, not a versioned release candidate.
+- **Delivery:** source-only commit/push to the verified GooPad product remote.
+  No board was accessed, flashed or reset, and no configuration, pairing or
+  SD data was changed. No device soak, physical GIF/swipe observation,
+  Companion packaging or binary release is claimed; Companion was unchanged.
+- **Remaining:** the shared-network outage, refresh-related GIF stutter and
+  extended-runtime screen corruption are not reproduced or proven fixed.
+  Current deferrals/failures can replace valid readings; stale-labelled cache
+  retention and independent failure-retry policy remain proposals. Obtain a
+  verified device address/pin/authentication and current recovery baseline,
+  assign a new candidate version, rebuild committed source, safely install
+  app-only, verify normal physical operation and unchanged protected storage,
+  then run the default five-minute read-only soak plus observation beyond the
+  reported corruption window before publication. Provider/hidden-page polling
+  changes need an explicit freshness choice.

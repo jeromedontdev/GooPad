@@ -7,9 +7,14 @@ configuration from the refresh investigation, with HomeKit/NVS block storage,
 PSRAM-first LVGL and RGB VSYNC restart enabled and diagnostic render flags off.
 The matching editor pack is `web-caa49fb5fd61.gwp` (371,669 bytes, SHA-256
 `caa49fb5fd61506a25e5653217bf53f6ab9c7492fb0b7ead01caf33b2fef4e45`).
-The committed-source image measurements and deployment outcome will be recorded
-after rebuilding; worktree binaries are not release assets. See the
-[change log](change-log.md). App-slot headroom is separate from runtime PSRAM.
+The clean-source build from `ad2c4da` is **2,434,192 bytes**, leaving
+**1,760,112 bytes (42%)** in the 4 MiB app slot. Firmware SHA-256:
+`a1605d16d878cefe96536dc4a9c2867ef96aecb34969d9344806cb742bade389`.
+The app and matching editor were installed on verified COM9, retaining 0.7.20
+for recovery. Configuration, primary NVS and protected HomeKit records passed
+verification (including the expected firmware/config-counter transition).
+See the [change log](change-log.md) for soak and publication status.
+App-slot headroom is separate from runtime PSRAM.
 
 ## Refresh investigation development build (2026-12-04)
 

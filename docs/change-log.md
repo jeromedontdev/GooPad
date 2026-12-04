@@ -2182,24 +2182,46 @@ not a complete historical changelog.
   safety information. Panel clocks, buffers and synchronization are unchanged.
 - **Validation:** `Test-RefreshPolicy.ps1`, `Test-WidgetRefresh.ps1` and
   `Test-CompanionPoll.ps1` passed with actual-source host harnesses; policy
-  tests include unavailable/unknown HA responses. Python unittest discovery
+  tests include unavailable/unknown HA responses. The native network harness
+  passed streaming, admission/preemption, timeout, redirect and bounded-response
+  regressions. Python unittest discovery
   passed `test_ui_cache.py` (one test) and `test_web_resources.py` (four).
   Editor `runGooPadEditorTests()` passed 7,414 checks across 2,520 layouts.
   Its initial ungrouped-controls failure was fixed in the editor organizer.
   The request-response C harness passed directly; its Node wrapper was not run
   because Node is unavailable. Production ESP-IDF 6.1 `reconfigure build`
-  passed; committed-source rebuild remains the deployment prerequisite.
+  passed again from clean source `ad2c4da`: 2,434,192 bytes, 1,760,112 bytes
+  app-slot headroom. The matching image/editor digests are in the storage ledger.
 - **Device preflight:** COM9 CH340/ESP32-S3 identity, exact live partition
   table, validated active 0.7.20 and recovery 0.7.19 images, retained TLS
   identity, protected pairing/ownership, pinned authenticated HTTPS and active
   HomeKit were verified. A fresh Windows-DPAPI-encrypted storage snapshot was
   preserved outside the repository. No configuration edits or actions triggered.
-- **Delivery/remaining:** source commit/push, committed-source rebuild,
-  application-only OTA, protected-storage/configuration verification and a
-  15-minute read-only soak remain pending. Longer-than-default observation is
-  chosen for timing and reported long-run display symptoms, not as proof of
-  all-day stability. Physical GIF/swipe/skew observation remains necessary.
+- **Delivery:** source `ad2c4da` pushed to the verified GooPad product remote.
+  Its production 0.7.21 app-only image and matching editor are installed on COM9;
+  active 0.7.21/recovery 0.7.20 match the verified local images. Pinned HTTPS,
+  source-matching served editor, unchanged configuration/primary NVS and exact
+  HomeKit firmware/config-counter transitions passed. Fresh storage/configuration
+  backups remain DPAPI-encrypted outside the repository. No NVS/SD erasure,
+  layout replacement or action triggering occurred.
+- **Observation:** the certificate-pinned, authenticated read-only soak ran
+  900.78 seconds: 60 samples, zero errors/resets and five PC network-admission
+  timeout warnings (`type=2,result=263,detail=4`), with Companion available in
+  all 60 samples. Internal free memory began/ended at 36,327 bytes; minimum
+  largest block was 19,456 bytes. PSRAM ranged 3,243,276–3,372,880 bytes;
+  first/last-third medians were 3,311,496/3,309,686 bytes. Its lower final
+  in-flight snapshot recovered to 3,310,444 bytes in a subsequent read.
+  Configuration remained byte-identical. All three configured live-data
+  widgets had readings (none waiting/unavailable), and GIF loop counters
+  advanced 53 to 593 between read-only samples. Counters do not prove visual
+  smoothness. No actions or test layout fixtures were applied.
+- **Remaining:** the longer-than-default soak covers timing/memory observation,
+  not all-day integrity. Physical GIF/swipe/skew observation remains necessary;
+  the original shared outage and rare horizontal corruption were not reproduced
+  or attributed to a proven physical cause.
   Public release is held: the earlier gradient/outline visual check is still
   outstanding, and a latest release must include a matching Companion installer
   (the updater rejects firmware-only latest releases). Companion executable
   source/version is unchanged; no installer rebuild/install is claimed.
+  Delivery documentation is committed/pushed separately from the installed
+  source commit; no new public tag or release assets are published.

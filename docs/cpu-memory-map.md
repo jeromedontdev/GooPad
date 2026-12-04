@@ -101,6 +101,15 @@ local redacted serial errors, verify active settings, then observe beyond the
 reported failure window. A five-minute soak alone cannot certify extended
 runtime display integrity.
 
+The installed 0.7.21 passed a 15-minute pinned read-only soak: 60 samples,
+zero errors/resets and five brief PC network-admission timeout warnings.
+Companion remained available throughout. PSRAM first/last-third medians were
+3,311,496/3,309,686 bytes, with a 19,456-byte minimum largest internal block.
+GIF loop counters advanced and the three configured live-data widgets had
+readings, but neither proves physical smoothness or rules out rare corruption.
+Configuration was unchanged; no test actions or layout fixtures were used.
+See the [delivery log](change-log.md) for measurements and release limitations.
+
 ## Memory and bandwidth
 
 | Resource | Current design / budget |

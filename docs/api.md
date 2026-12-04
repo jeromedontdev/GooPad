@@ -115,9 +115,10 @@ New editor news tiles use `widget:"news", newsSource:"rss"` and
 `npr`, `guardian`, `nytimes`, `ars`, `verge` and `hackernews`.
 Optional `newsExtras` is an array of up to three distinct preset IDs excluding
 the primary `newsFeed`. The primary can instead be custom; additional sources
-cannot. A multi-source tile fetches and displays the sources in order, advancing
-after each completed attempt every 60 seconds; a single source retains the
-ten-minute interval. Failures are shown explicitly before the next source.
+cannot. A multi-source tile caches each source independently, fetching each
+every 15 minutes by default and rotating successful cached sources every
+60 seconds. A single source defaults to one hour. Failed fetches retain
+successful headlines; sources without a successful reading are skipped.
 Older firmware ignores `newsExtras` and continues to use the primary feed.
 `newsFeed:"custom"` requires an HTTPS `newsUrl` shorter than 180 characters
 without URL credentials. RSS 2.0, RSS 1.0/RDF and Atom are supported through
@@ -140,15 +141,61 @@ an unselected RSS-feed control and a preservation hint until the user explicitly
 chooses a replacement feed; saving other edits does not change its source.
 JSON Feed requires an HTTPS `newsUrl` shorter than 180 characters and without
 URL credentials. The default source uses Algolia's front-page Hacker News
-endpoint. The background worker polls every ten minutes, with a 64 KiB response
+endpoint. The background worker uses the same configurable news intervals, with a 64 KiB response
 limit and verified TLS; redirects are not followed. It reads the requested number of
 `items[].title` or `hits[].title` strings, validates UTF-8, flattens control
 whitespace and limits each title to 120 bytes plus an ellipsis. Empty arrays
-show `No headlines`; invalid feeds and failed requests show an error, and old
-results become stale. The same refresh/TLS/error rules apply to RSS/Atom;
+show `No headlines`; invalid feeds and failed requests retain old successful
+results. The same refresh/TLS/error rules apply to RSS/Atom;
 clickable article navigation is absent.
 New widget/theme/layout/percent-format values are not downgrade-compatible:
 remove them or restore a compatible configuration before installing older firmware.
+
+### Network-data refresh policy
+
+Optional per-macro `refreshMinutes` (integer 1–10080) and
+`backgroundRefreshMinutes` (integer 1–30240) apply to `weather`, `air_quality`,
+`weather_alerts`, `home_state`, `exchange_rate`, `crypto`, `stock`, `news` and
+`github` widgets. Other widget types reject these properties. Omission selects
+the default; background omission derives three times the effective on-screen
+interval, including any foreground override. `null`, fractions and strings
+are invalid. The editor omits blank fields and removes fields when switching
+to an unsupported widget.
+
+| Widget | Default on-screen interval |
+| --- | --- |
+| Weather / air quality | 60 minutes |
+| NWS alerts | 15 minutes |
+| Home Assistant state | 3 minutes; queued refresh after a successful GooPad HA action |
+| Exchange rate | 720 minutes |
+| Coinbase / Finnhub | 10 minutes |
+| Alpha Vantage | 360 minutes (unchanged) |
+| Single-source news / GitHub | 60 minutes |
+| Multi-source news | 15 minutes for each source independently |
+
+Scheduling uses time since the last completed attempt, with separate retry
+gates for deferral/preemption. Failure consumes the normal interval, not a
+rapid retry loop. Visibility is published from the settled UI page using
+original macro indices; motion/overlays have no visible tiles. Showing a page
+recalculates eligibility but never performs network work on the LVGL thread.
+Global NWS request spacing remains at least 30 seconds.
+
+Failed, deferred, disconnected or invalid responses do not replace successful
+live readings/icons; initial absence displays `Waiting for data`. This is a
+volatile cache, not persistent history or a guarantee of freshness. In
+particular, retained NWS results must not be interpreted as current safety
+information. Home Assistant's `unavailable`/`unknown` states also retain the
+last reading. Changing a data-source identity or rebooting discards its cache.
+Responses for a superseded saved configuration are not published.
+Firmware before 0.7.21 ignores these interval properties and uses its old
+scheduling/error-display policy; no storage migration is required.
+
+Companion intervals are not configurable. The firmware chooses 500 ms for
+visible media, 2 s for visible fast statistics, 5 s for other visible statistics,
+or 30 s when all requested widgets are hidden. The fastest visible requirement
+wins, and statistics are returned together. Successful monitor/media readings
+are retained on request failures; changed saved configuration invalidates the
+cache and rejects results from an older in-flight pairing/configuration.
 
 Common macro fields include `name`, `icon`, `actionMode`, `action`, `method`,
 `url`, `body`, `secret`, `sound`, colors and shape. Mode-specific fields cover

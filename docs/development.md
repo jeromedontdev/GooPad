@@ -212,13 +212,19 @@ Run the smallest relevant tests first, then hardware validation when behavior
 depends on the board:
 
 * **Widget refresh and poll fairness:** `.\tests\Test-WidgetRefresh.ps1` uses
-  Zig to compile the actual UI update function and live-worker admission
-  blocks against host mocks. It checks hidden-page/overlay rendering suppression,
+  Zig to compile the actual UI update function against host mocks.
+  It checks hidden-page/overlay rendering suppression,
   GIF pause/resume during page motion, destination catch-up, hidden Pomodoro
-  transitions and stopwatch elapsed time, round-robin retry fairness, due times
-  and NWS request spacing. `python -m unittest discover -s tests -p
+  transitions and stopwatch elapsed time. `.\tests\Test-RefreshPolicy.ps1`
+  compiles the policy helpers and actual live-worker blocks, covering override
+  validation, visibility-based due times, round-robin retry fairness, NWS
+  spacing, independent news caches/rotation, old-data retention and post-action
+  HA refresh. `.\tests\Test-CompanionPoll.ps1` checks automatic demand cadence,
+  failure retention, configuration-save invalidation and in-flight epoch guards.
+  `python -m unittest discover -s tests -p
   test_ui_cache.py -v` separately checks actual frame capture and refresh
-  deferral during page/menu motion. Neither measures physical animation
+  deferral during page/menu motion, including production scroll events that
+  must not fall through to scroll-end handling. These tests do not measure physical animation
   smoothness, long-run display integrity or provider availability.
 * **Release packaging:** `.\tests\Test-ReleasePackaging.ps1` uses isolated fake
   build artifacts and a mocked esptool; it never flashes a device.

@@ -44,7 +44,17 @@ static void *tracked_memcpy(void *target, const void *source, size_t bytes)
 #include "capture.inc"
 #undef memcpy
 typedef struct { int unused; } lv_timer_t;
+#define MAX_MACROS 32
 static bool s_menu_animating, s_grid_shown = true, s_loading_shown;
+static int s_macro_page[MAX_MACROS];
+static uint32_t visible_mask;
+static void goopad_live_set_visible(uint32_t mask) { visible_mask = mask; }
+#include "visibility.inc"
+typedef struct { int code; } lv_event_t;
+#define LV_EVENT_SCROLL 1
+#define LV_EVENT_SCROLL_END 2
+static int lv_event_get_code(lv_event_t *event) { return event->code; }
+#include "scroll_motion.inc"
 static char s_config_buffer[32], s_rendered_config[32];
 static unsigned config_reads, widget_updates, grid_builds;
 static bool goopad_wifi_connected(void) { return true; }
@@ -59,6 +69,46 @@ static void build_setup_screen(void) { assert(!"unexpected setup screen"); }
 
 int main(void)
 {
+    lv_event_t scroll_event = {.code = LV_EVENT_SCROLL};
+    lv_event_t end_event = {.code = LV_EVENT_SCROLL_END};
+    assert(page_scroll_event_is_motion(&scroll_event));
+    assert(!page_scroll_event_is_motion(&end_event));
+    assert(!page_scroll_event_is_motion(NULL));
+
+    for (unsigned i = 0; i < MAX_MACROS; i++) s_macro_page[i] = -1;
+    s_macro_page[0] = 0;
+    s_macro_page[5] = 0;
+    s_macro_page[31] = 1;
+    publish_visible_macros();
+    assert(visible_mask == ((UINT32_C(1) << 0) | (UINT32_C(1) << 5)));
+    scroll_x = 8;
+    publish_visible_macros();
+    assert(visible_mask == (UINT32_C(1) << 31));
+    scroll_x = 4;
+    publish_visible_macros();
+    assert(visible_mask == 0);
+    scroll_x = 0;
+    s_page_scrolling = true;
+    publish_visible_macros();
+    assert(visible_mask == 0);
+    s_page_scrolling = false;
+    s_menu_animating = true;
+    publish_visible_macros();
+    assert(visible_mask == 0);
+    s_menu_animating = false;
+    s_info_overlay = (void *)1;
+    publish_visible_macros();
+    assert(visible_mask == 0);
+    s_info_overlay = NULL;
+    s_grid_shown = false;
+    publish_visible_macros();
+    assert(visible_mask == 0);
+    s_grid_shown = true;
+    s_pages = NULL;
+    publish_visible_macros();
+    assert(visible_mask == 0);
+    s_pages = (void *)1;
+
     uint8_t frame[8 * 6 * 2], expected[8 * 4 * 2];
     for (unsigned i = 0; i < sizeof(frame); i++) frame[i] = (uint8_t)i;
     lv_area_t full = {0, 0, 7, 5};

@@ -133,6 +133,33 @@ static bool s_ota_armed;
 static lv_color_t color(uint32_t value);
 static const lv_font_t *tile_font(unsigned family, unsigned maximum);
 
+static void publish_visible_macros(void)
+{
+    if (!s_grid_shown || !s_pages || s_page_scrolling || s_menu_animating ||
+        s_info_overlay || s_page_width <= 0 || s_page_count <= 0) {
+        goopad_live_set_visible(0);
+        return;
+    }
+
+    int scroll_x = lv_obj_get_scroll_x(s_pages);
+    if (scroll_x < 0 || scroll_x % s_page_width != 0) {
+        goopad_live_set_visible(0);
+        return;
+    }
+
+    int page = scroll_x / s_page_width;
+    if (page >= s_page_count) {
+        goopad_live_set_visible(0);
+        return;
+    }
+
+    uint32_t mask = 0;
+    for (unsigned i = 0; i < MAX_MACROS; i++) {
+        if (s_macro_page[i] == page) mask |= UINT32_C(1) << i;
+    }
+    goopad_live_set_visible(mask);
+}
+
 static void invalidate_macro_page(unsigned index)
 {
     int page = s_macro_page[index];
@@ -231,6 +258,7 @@ void goopad_ui_capture_frame(const uint8_t *frame, const lv_area_t *area, bool l
 
 static void clear_dynamic_assets(void)
 {
+    goopad_live_set_visible(0);
     goopad_font_emphasis_clear();
     free(s_tile_gradients);
     s_tile_gradients = NULL;
@@ -941,6 +969,7 @@ static void close_info_cb(lv_event_t *event)
     s_menu_tracking = false;
     s_settings_status = NULL;
     s_ota_armed = false;
+    publish_visible_macros();
 }
 
 static void show_settings_cb(lv_event_t *event)
@@ -1153,6 +1182,7 @@ static void show_info_cb(lv_event_t *event)
 #endif
 
     s_info_overlay = lv_obj_create(s_screen);
+    goopad_live_set_visible(0);
     lv_obj_set_size(s_info_overlay, lv_obj_get_width(s_screen), lv_obj_get_height(s_screen));
     lv_obj_set_style_bg_color(s_info_overlay, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(s_info_overlay, LV_OPA_70, 0);
@@ -1381,14 +1411,18 @@ static void stopwatch_cb(lv_event_t *event)
     }
 }
 
+static bool page_scroll_event_is_motion(lv_event_t *event)
+{
+    if (!event || lv_event_get_code(event) != LV_EVENT_SCROLL) return false;
+#ifdef GOOPAD_RENDER_DIAGNOSTIC
+    if (s_diag_start) s_diag_events++;
+#endif
+    return true;
+}
+
 static void page_scroll_cb(lv_event_t *event)
 {
-#ifdef GOOPAD_RENDER_DIAGNOSTIC
-    if (event && lv_event_get_code(event) == LV_EVENT_SCROLL) {
-        if (s_diag_start) s_diag_events++;
-        return;
-    }
-#endif
+    if (page_scroll_event_is_motion(event)) return;
     if (event && lv_event_get_code(event) == LV_EVENT_SCROLL_BEGIN) {
 #ifdef GOOPAD_RENDER_DIAGNOSTIC
         goopad_styled_status_t styled;
@@ -1399,6 +1433,7 @@ static void page_scroll_cb(lv_event_t *event)
         s_diag_unicode_reads = unicode.reads;
 #endif
         s_page_scrolling = true;
+        goopad_live_set_visible(0);
         update_widgets();
         if (s_page_cache_enabled) {
             for (unsigned i = 0; i < PAGE_CACHE_SLOTS; i++) {
@@ -1436,7 +1471,10 @@ static void page_scroll_cb(lv_event_t *event)
         lv_obj_set_hidden(s_page_image[i], true);
         lv_obj_set_hidden(s_page_live[i], false);
     }
-    if (!s_pages || !s_dots) return;
+    if (!s_pages || !s_dots) {
+        publish_visible_macros();
+        return;
+    }
     int page = (lv_obj_get_scroll_x(s_pages) + s_page_width / 2) / s_page_width;
     int count = lv_obj_get_child_count(s_pages);
     if (page < 0) page = 0;
@@ -1448,6 +1486,7 @@ static void page_scroll_cb(lv_event_t *event)
         lv_obj_set_style_bg_opa(s_page_dots[i], active ? LV_OPA_COVER : LV_OPA_70, 0);
     }
     update_widgets();
+    publish_visible_macros();
 }
 
 static void build_grid_screen(void)

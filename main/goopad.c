@@ -26,6 +26,7 @@
 #include "goopad_alarm.h"
 #include "goopad_config_storage.h"
 #include "goopad_companion.h"
+#include "goopad_refresh.h"
 #ifdef CONFIG_GOOPAD_HOMEKIT
 #include "goopad_homekit.h"
 #include "goopad_homekit_credentials.h"
@@ -126,12 +127,15 @@ static bool s_last_action_success;
 static char s_last_action_message[160];
 static char (*s_request_text)[192];
 static unsigned s_config_revision;
+static uint32_t s_companion_config_epoch;
 static portMUX_TYPE s_monitor_lock = portMUX_INITIALIZER_UNLOCKED;
 static char s_monitor_text[64] = "Set PC pairing";
 static double s_monitor_values[GOOPAD_PC_STAT_COUNT];
 static bool s_monitor_valid[GOOPAD_PC_STAT_COUNT];
 static bool s_monitor_sampling;
 static portMUX_TYPE s_live_lock = portMUX_INITIALIZER_UNLOCKED;
+static uint32_t s_visible_macros;
+static unsigned s_home_refresh_revision;
 static char (*s_live_text)[GOOPAD_NEWS_TEXT_BYTES];
 static char *s_media_text;
 static uint32_t s_media_mask;
@@ -1628,6 +1632,7 @@ static bool validate_config(const char *json)
                              !strcmp(shape->valuestring, "circle")))) &&
                 (!image_format || (cJSON_IsString(image_format) &&
                                    (!strcmp(image_format->valuestring, "rgb565a8") || gif))) &&
+                goopad_refresh_valid(item) &&
                 (!widget || (cJSON_IsString(widget) &&
                              (!strcmp(widget->valuestring, "clock") || !strcmp(widget->valuestring, "date") || !strcmp(widget->valuestring, "datetime") || !strcmp(widget->valuestring, "news") ||
                               !strcmp(widget->valuestring, "pc_monitor") || !strcmp(widget->valuestring, "countdown") ||
@@ -2064,6 +2069,20 @@ static esp_err_t config_post_handler(httpd_req_t *req)
                                                  "Could not save config");
     }
     xSemaphoreTake(s_config_lock, portMAX_DELAY);
+    if (strcmp(s_config, body)) {
+        s_companion_config_epoch++;
+        portENTER_CRITICAL(&s_monitor_lock);
+        strlcpy(s_monitor_text, "Set PC pairing", sizeof(s_monitor_text));
+        memset(s_monitor_values, 0, sizeof(s_monitor_values));
+        memset(s_monitor_valid, 0, sizeof(s_monitor_valid));
+        s_monitor_sampling = false;
+        portEXIT_CRITICAL(&s_monitor_lock);
+        portENTER_CRITICAL(&s_live_lock);
+        if (s_media_text) strlcpy(s_media_text, "PC unavailable", MEDIA_TEXT_BYTES);
+        s_media_mask = 0;
+        s_media_revision = s_media_poll_ms = s_media_age_ms = 0;
+        portEXIT_CRITICAL(&s_live_lock);
+    }
     strlcpy(s_config, body, CONFIG_MAX_BYTES + 1);
     portENTER_CRITICAL(&s_action_lock);
     s_config_revision++;
@@ -2362,6 +2381,11 @@ static void run_macro_action(macro_action_t *macro, macro_client_cache_t *cache)
         esp_http_client_get_and_clear_last_tls_error(client, &tls_error, &tls_flags);
     }
     action_result(macro, status, err, tls_error);
+    if (macro->bearer[0] && err == ESP_OK && status >= 200 && status < 300) {
+        portENTER_CRITICAL(&s_live_lock);
+        s_home_refresh_revision++;
+        portEXIT_CRITICAL(&s_live_lock);
+    }
     if (err == ESP_OK) {
         if (status >= 200 && status < 300) ESP_LOGI(TAG, "macro request completed, status=%d", status);
         else ESP_LOGW(TAG, "macro request rejected, status=%d", status);
@@ -3080,6 +3104,21 @@ static esp_err_t companion_response(esp_http_client_event_t *event)
     return ESP_OK;
 }
 
+void goopad_live_set_visible(uint32_t mask)
+{
+    portENTER_CRITICAL(&s_live_lock);
+    s_visible_macros = mask;
+    portEXIT_CRITICAL(&s_live_lock);
+}
+
+uint32_t goopad_live_visible(void)
+{
+    portENTER_CRITICAL(&s_live_lock);
+    uint32_t mask = s_visible_macros;
+    portEXIT_CRITICAL(&s_live_lock);
+    return mask;
+}
+
 void goopad_live_widget_text(unsigned index, char *out, size_t capacity)
 {
     if (index >= 32) {
@@ -3190,6 +3229,14 @@ static esp_err_t news_xml_chunk(void *context, const char *data, size_t size)
     return goopad_news_parser_feed(context, data, size) ? ESP_OK : ESP_FAIL;
 }
 
+typedef struct {
+    int64_t attempted[4];
+    bool good[4];
+    char (*headlines)[GOOPAD_NEWS_TEXT_BYTES];
+    unsigned display_source, fetch_source, home_revision;
+    int64_t rotate_at;
+} live_refresh_t;
+
 static void live_widget_task(void *arg)
 {
     (void)arg;
@@ -3197,29 +3244,35 @@ static void live_widget_task(void *arg)
     char *data = heap_caps_calloc(1, 4097, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     char (*previous)[384] = heap_caps_calloc(32, sizeof(*previous), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     int64_t *next = heap_caps_calloc(32, sizeof(*next), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    if (!config_json || !data || !previous || !next) {
+    live_refresh_t *refresh = heap_caps_calloc(32, sizeof(*refresh), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (!config_json || !data || !previous || !next || !refresh) {
         ESP_LOGE(TAG, "Live widget memory unavailable");
         for (unsigned i = 0; i < 32; i++) set_live_text(i, "Widget memory error");
-        free(config_json); free(data); free(previous); free(next);
+        free(config_json); free(data); free(previous); free(next); free(refresh);
         vTaskDelete(NULL);
         return;
     }
     bool waiting_for_ready[32] = {false};
-    int64_t alert_updated[32] = {0};
-    int64_t home_updated[32] = {0};
-    int64_t news_updated[32] = {0};
-    unsigned news_source_index[32] = {0};
     int64_t next_nws_request = 0;
     unsigned next_widget = 0;
     while (true) {
         goopad_get_config(config_json, CONFIG_MAX_BYTES + 1);
         cJSON *root = cJSON_Parse(config_json);
+        if (!root) {
+            ESP_LOGE(TAG, "Live widget configuration parse failed; retaining readings");
+            vTaskDelay(pdMS_TO_TICKS(5000));
+            continue;
+        }
         cJSON *macros = root ? cJSON_GetObjectItemCaseSensitive(root, "macros") : NULL;
         bool fetched = false;
         bool retry_soon = false;
         bool pending_ready = false;
         bool connected = s_connected;
         bool time_ready = time(NULL) >= 1577836800;
+        uint32_t visible = goopad_live_visible();
+        portENTER_CRITICAL(&s_live_lock);
+        unsigned home_revision = s_home_refresh_revision;
+        portEXIT_CRITICAL(&s_live_lock);
         unsigned first_widget = next_widget;
         for (unsigned offset = 0; offset < 32; offset++) {
             unsigned i = (first_widget + offset) % 32;
@@ -3229,7 +3282,7 @@ static void live_widget_task(void *arg)
             bool enabled = cJSON_IsString(mode) && !strcmp(mode->valuestring, "widget") && cJSON_IsString(widget);
             const char *kind = enabled ? widget->valuestring : "";
             char url[256] = "";
-            int interval = 0;
+            unsigned interval = goopad_refresh_seconds(item, (visible & (UINT32_C(1) << i)) != 0);
             cJSON *provider = item ? cJSON_GetObjectItemCaseSensitive(item, "stockProvider") : NULL;
             bool finnhub = !strcmp(kind, "stock") && cJSON_IsString(provider) &&
                            !strcmp(provider->valuestring, "finnhub");
@@ -3249,47 +3302,39 @@ static void live_widget_task(void *arg)
                 if (cJSON_IsNumber(lat) && cJSON_IsNumber(lon))
                     snprintf(url, sizeof(url), "https://api.open-meteo.com/v1/forecast?latitude=%.5f&longitude=%.5f&current=temperature_2m,weather_code&temperature_unit=%s",
                              lat->valuedouble, lon->valuedouble, cJSON_IsString(unit) && !strcmp(unit->valuestring, "F") ? "fahrenheit" : "celsius");
-                interval = 900;
             } else if (!strcmp(kind, "air_quality")) {
                 cJSON *lat = cJSON_GetObjectItemCaseSensitive(item, "weatherLatitude");
                 cJSON *lon = cJSON_GetObjectItemCaseSensitive(item, "weatherLongitude");
                 if (cJSON_IsNumber(lat) && cJSON_IsNumber(lon))
                     snprintf(url, sizeof(url), "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%.5f&longitude=%.5f&current=us_aqi",
                              lat->valuedouble, lon->valuedouble);
-                interval = 1800;
             } else if (home_state) {
                 cJSON *endpoint = cJSON_GetObjectItemCaseSensitive(item, "url");
                 if (cJSON_IsString(endpoint) && valid_url(endpoint->valuestring) &&
                     !strncmp(endpoint->valuestring, "https://", 8) && valid_home_token(home_token))
                     strlcpy(url, endpoint->valuestring, sizeof(url));
-                interval = 30;
             } else if (!strcmp(kind, "weather_alerts")) {
                 cJSON *lat = cJSON_GetObjectItemCaseSensitive(item, "weatherLatitude");
                 cJSON *lon = cJSON_GetObjectItemCaseSensitive(item, "weatherLongitude");
                 if (cJSON_IsNumber(lat) && cJSON_IsNumber(lon))
                     snprintf(url, sizeof(url), "https://api.weather.gov/alerts/active?point=%.5f,%.5f&status=actual",
                              lat->valuedouble, lon->valuedouble);
-                interval = 60;
             } else if (!strcmp(kind, "exchange_rate")) {
                 if (cJSON_IsString(currency_base) && cJSON_IsString(currency_quote) &&
                     goopad_currency_code(currency_base->valuestring) && goopad_currency_code(currency_quote->valuestring) &&
                     strcmp(currency_base->valuestring, currency_quote->valuestring))
                     snprintf(url, sizeof(url), "https://api.frankfurter.dev/v2/rate/%s/%s",
                              currency_base->valuestring, currency_quote->valuestring);
-                interval = 21600;
             } else if (!strcmp(kind, "crypto") && valid_market_text(symbol, false)) {
                 snprintf(url, sizeof(url), "https://api.coinbase.com/v2/prices/%s-USD/spot", symbol->valuestring);
-                interval = 300;
             } else if (!strcmp(kind, "stock") && valid_market_text(symbol, false)) {
                 if (finnhub) {
                     if (valid_finnhub_key(finnhub_key))
                         snprintf(url, sizeof(url), "https://finnhub.io/api/v1/quote?symbol=%s", symbol->valuestring);
-                    interval = 60;
                 } else {
                     cJSON *key = cJSON_GetObjectItemCaseSensitive(item, "stockKey");
                     if (valid_market_text(key, true))
                         snprintf(url, sizeof(url), "https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=%s&apikey=%s", symbol->valuestring, key->valuestring);
-                    interval = 21600;
                 }
             } else if (news) {
                 cJSON *source = cJSON_GetObjectItemCaseSensitive(item, "newsSource");
@@ -3312,12 +3357,10 @@ static void live_widget_task(void *arg)
                     if (cJSON_IsString(feed) && valid_url(feed->valuestring) && !strncmp(feed->valuestring, "https://", 8))
                         strlcpy(url, feed->valuestring, sizeof(url));
                 } else strcpy(url, "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=5");
-                interval = rss && cJSON_IsArray(news_extras) && cJSON_GetArraySize(news_extras) ? 60 : 600;
             } else if (!strcmp(kind, "github")) {
                 cJSON *user = cJSON_GetObjectItemCaseSensitive(item, "githubUser");
                 if (valid_github_user(user))
                     snprintf(url, sizeof(url), "https://api.github.com/users/%s", user->valuestring);
-                interval = 1800;
             }
             cJSON *news_count = cJSON_GetObjectItemCaseSensitive(item, "newsCount");
             unsigned headline_count = cJSON_IsNumber(news_count) ? (unsigned)news_count->valueint : 3;
@@ -3339,7 +3382,7 @@ static void live_widget_task(void *arg)
                     psa_hash_compute(PSA_ALG_SHA_256, (const unsigned char *)home_token->valuestring,
                                      strlen(home_token->valuestring), digest, sizeof(digest), &digest_len) != PSA_SUCCESS ||
                     digest_len != sizeof(digest)) {
-                    set_live_text(i, "Home state error");
+                    ESP_LOGE(TAG, "Home state widget %u identity hashing failed; retaining reading", i + 1);
                     continue;
                 }
                 size_t used = strlen(identity);
@@ -3349,50 +3392,78 @@ static void live_widget_task(void *arg)
             if (strcmp(identity, previous[i])) {
                 strlcpy(previous[i], identity, sizeof(previous[i]));
                 next[i] = 0;
-                alert_updated[i] = 0;
-                home_updated[i] = 0;
-                news_updated[i] = 0;
-                news_source_index[i] = 0;
+                free(refresh[i].headlines);
+                memset(&refresh[i], 0, sizeof(refresh[i]));
+                for (unsigned source = 0; source < 4; source++) refresh[i].attempted[source] = -1;
+                refresh[i].home_revision = home_revision;
                 waiting_for_ready[i] = false;
                 set_live_waiting(i, url[0] ? "Updating..." : "Waiting for data");
             }
-            if (news && rss && news_source_index[i] > 0) {
-                const char *alternate = goopad_news_extra_url(news_extras, news_source_index[i] - 1);
-                if (alternate) strlcpy(url, alternate, sizeof(url));
-            }
             int64_t now = esp_timer_get_time() / 1000000;
-            if (!strcmp(kind, "weather_alerts") && alert_updated[i] && now - alert_updated[i] > 180)
-                set_live_text(i, "NWS alerts stale");
-            if (home_state && home_updated[i] && now - home_updated[i] > 90)
-                set_live_text(i, "Home state stale");
-            if (news && news_updated[i] && now - news_updated[i] > 1200)
-                set_live_text(i, "News stale");
-            if (waiting_for_ready[i] && connected && !time_ready)
+            unsigned sources = news && rss && cJSON_IsArray(news_extras) ? 1 + cJSON_GetArraySize(news_extras) : 1;
+            if (sources > 1 && !refresh[i].headlines) {
+                refresh[i].headlines = heap_caps_calloc(sources, sizeof(*refresh[i].headlines), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+                if (!refresh[i].headlines) {
+                    if (now >= next[i]) ESP_LOGE(TAG, "News widget %u cache allocation failed", i + 1);
+                    next[i] = now + 30;
+                    continue;
+                }
+            }
+            if (sources > 1 && now >= refresh[i].rotate_at) {
+                for (unsigned offset = 1; offset <= sources; offset++) {
+                    unsigned source = (refresh[i].display_source + offset) % sources;
+                    if (refresh[i].good[source]) {
+                        refresh[i].display_source = source;
+                        set_live_text(i, refresh[i].headlines[source]);
+                        break;
+                    }
+                }
+                refresh[i].rotate_at = now + 60;
+            }
+            if (home_state && refresh[i].home_revision != home_revision) {
+                refresh[i].home_revision = home_revision;
+                refresh[i].attempted[0] = -1;
+                next[i] = now + 1;
+            }
+            bool good = false;
+            for (unsigned source = 0; source < sources; source++) good |= refresh[i].good[source];
+            if (!good && waiting_for_ready[i] && connected && !time_ready)
                 set_live_waiting(i, "Waiting for time");
             goopad_network_resume_waiting(connected && time_ready, &waiting_for_ready[i], &next[i]);
             if (waiting_for_ready[i]) pending_ready = true;
-            if (!url[0] || fetched || now < next[i]) continue;
+            unsigned source = sources;
+            for (unsigned offset = 0; offset < sources; offset++) {
+                unsigned candidate = (refresh[i].fetch_source + offset) % sources;
+                if (goopad_refresh_due(refresh[i].attempted[candidate], next[i], now, interval)) {
+                    source = candidate;
+                    break;
+                }
+            }
+            if (!url[0] || fetched || source == sources) continue;
+            if (source > 0) {
+                const char *alternate = goopad_news_extra_url(news_extras, source - 1);
+                if (alternate) strlcpy(url, alternate, sizeof(url));
+            }
             if (!strcmp(kind, "weather_alerts") && now < next_nws_request) {
                 next[i] = next_nws_request;
                 continue;
             }
             fetched = true;
             next_widget = (i + 1) % 32;
-            next[i] = now + interval;
             if (!s_connected) {
-                set_live_waiting(i, "Wi-Fi unavailable");
+                if (!good) set_live_waiting(i, "Waiting for Wi-Fi");
                 waiting_for_ready[i] = pending_ready = true;
                 next[i] = now + 30;
                 continue;
             }
             if (time(NULL) < 1577836800) {
-                set_live_waiting(i, "Waiting for time");
+                if (!good) set_live_waiting(i, "Waiting for time");
                 waiting_for_ready[i] = pending_ready = true;
                 next[i] = now + 10;
                 continue;
             }
             if (network_begin_background(NETWORK_WIDGET) != ESP_OK) {
-                set_live_waiting(i, "Update deferred");
+                if (!good) set_live_waiting(i, "Waiting for data");
                 next[i] = now + 1;
                 retry_soon = true;
                 continue;
@@ -3444,33 +3515,36 @@ static void live_widget_task(void *arg)
             if (result != ESP_OK)
                 ESP_LOGW(TAG, "Live widget %u request failed: %s (HTTP %d)",
                          i + 1, esp_err_to_name(result), status);
+            refresh[i].attempted[source] = esp_timer_get_time() / 1000000;
+            refresh[i].fetch_source = (source + 1) % sources;
+            next[i] = 0;
             bool rss_valid = rss && result == ESP_OK && status == 200 &&
                              goopad_news_parser_finish(parser);
             goopad_news_parser_free(parser);
             cJSON *payload = !rss && result == ESP_OK && status == 200 ? cJSON_Parse(response) : NULL;
             free(alert_data);
             bool weather_valid = false;
+            int weather_code = 0;
+            bool valid_data = false;
             if (news) {
-                if (rss_valid || (payload && goopad_news_text_limit(payload, text, sizeof(text), headline_count))) news_updated[i] = now;
+                if (rss_valid || (payload && goopad_news_text_limit(payload, text, sizeof(text), headline_count))) valid_data = true;
                 else {
                     strcpy(text, status == 429 ? "News provider limit" : "News unavailable");
                     ESP_LOGW(TAG, "News widget %u unavailable (HTTP %d)", i + 1, status);
-                    news_updated[i] = 0;
                 }
-                news_source_index[i] = goopad_news_next_source(news_extras, news_source_index[i]);
             } else if (home_state) {
                 strlcpy(text, "Home unavailable", sizeof(text));
                 cJSON *state = payload ? cJSON_GetObjectItemCaseSensitive(payload, "state") : NULL;
-                if (cJSON_IsString(state) && state->valuestring[0] && strlen(state->valuestring) <= 48) {
+                if (cJSON_IsString(state) && state->valuestring[0] && strlen(state->valuestring) <= 48 &&
+                    strcmp(state->valuestring, "unavailable") && strcmp(state->valuestring, "unknown")) {
                     bool printable = true;
                     for (const unsigned char *p = (const unsigned char *)state->valuestring; *p; p++)
                         if (*p < 32 || *p == 127) printable = false;
                     if (printable) {
                         snprintf(text, sizeof(text), "%s", state->valuestring);
-                        home_updated[i] = now;
+                        valid_data = true;
                     }
                 }
-                if (!strcmp(text, "Home unavailable")) home_updated[i] = 0;
             } else if (payload && !strcmp(kind, "weather")) {
                 cJSON *current = cJSON_GetObjectItemCaseSensitive(payload, "current");
                 cJSON *temperature = current ? cJSON_GetObjectItemCaseSensitive(current, "temperature_2m") : NULL;
@@ -3482,43 +3556,52 @@ static void live_widget_task(void *arg)
                     snprintf(text, sizeof(text), "%.0f %s\n%s", temperature->valuedouble,
                              cJSON_IsString(unit) && !strcmp(unit->valuestring, "F") ? "F" : "C",
                              weather_description(code->valueint));
-                    portENTER_CRITICAL(&s_live_lock);
-                    s_weather_code[i] = code->valueint + 1;
-                    portEXIT_CRITICAL(&s_live_lock);
+                    weather_code = code->valueint + 1;
                     weather_valid = true;
+                    valid_data = true;
                 }
             } else if (payload && !strcmp(kind, "air_quality")) {
                 cJSON *current = cJSON_GetObjectItemCaseSensitive(payload, "current");
                 cJSON *aqi = current ? cJSON_GetObjectItemCaseSensitive(current, "us_aqi") : NULL;
-                if (cJSON_IsNumber(aqi) && isfinite(aqi->valuedouble) && aqi->valuedouble >= 0 && aqi->valuedouble <= 1000)
+                if (cJSON_IsNumber(aqi) && isfinite(aqi->valuedouble) && aqi->valuedouble >= 0 && aqi->valuedouble <= 1000) {
                     snprintf(text, sizeof(text), "Air quality\nAQI %.0f", aqi->valuedouble);
+                    valid_data = true;
+                }
             } else if (alerts) {
                 strlcpy(text, "NWS unavailable", sizeof(text));
-                if (payload && goopad_nws_alert_text(payload, text, sizeof(text))) alert_updated[i] = now;
+                if (payload && goopad_nws_alert_text(payload, text, sizeof(text))) valid_data = true;
             } else if (payload && !strcmp(kind, "exchange_rate")) {
                 double rate;
                 char date[11];
-                if (goopad_frankfurter_rate(payload, currency_base->valuestring, currency_quote->valuestring, &rate, date))
+                if (goopad_frankfurter_rate(payload, currency_base->valuestring, currency_quote->valuestring, &rate, date)) {
                     snprintf(text, sizeof(text), "%s/%s\n%.6g\n%s", currency_base->valuestring,
                              currency_quote->valuestring, rate, date);
+                    valid_data = true;
+                }
             } else if (payload && !strcmp(kind, "github")) {
                 cJSON *repos = cJSON_GetObjectItemCaseSensitive(payload, "public_repos");
                 cJSON *followers = cJSON_GetObjectItemCaseSensitive(payload, "followers");
                 if (cJSON_IsNumber(repos) && cJSON_IsNumber(followers) &&
                     repos->valuedouble >= 0 && repos->valuedouble <= 10000000 &&
-                    followers->valuedouble >= 0 && followers->valuedouble <= 100000000)
+                    followers->valuedouble >= 0 && followers->valuedouble <= 100000000) {
                     snprintf(text, sizeof(text), "%d repos\n%d followers", repos->valueint, followers->valueint);
+                    valid_data = true;
+                }
             } else if (payload && cJSON_IsString(symbol)) {
                 double amount;
                 if (finnhub) {
-                    if (goopad_finnhub_quote(payload, &amount))
+                    if (goopad_finnhub_quote(payload, &amount)) {
                         snprintf(text, sizeof(text), "%s\n$%.2f", symbol->valuestring, amount);
+                        valid_data = true;
+                    }
                     else strlcpy(text, "No quote\nCheck symbol", sizeof(text));
                 } else {
                     cJSON *group = cJSON_GetObjectItemCaseSensitive(payload, !strcmp(kind, "stock") ? "Global Quote" : "data");
                     cJSON *price = group ? cJSON_GetObjectItemCaseSensitive(group, !strcmp(kind, "stock") ? "05. price" : "amount") : NULL;
-                    if (market_price(price, &amount))
+                    if (market_price(price, &amount)) {
                         snprintf(text, sizeof(text), "%s\n$%.2f", symbol->valuestring, amount);
+                        valid_data = true;
+                    }
                     else if (!strcmp(kind, "stock") && cJSON_IsObject(group))
                         strlcpy(text, "No quote\nCheck symbol", sizeof(text));
                 }
@@ -3531,18 +3614,46 @@ static void live_widget_task(void *arg)
                 cJSON_IsString(information) ? information->valuestring : NULL,
                 cJSON_IsString(provider_error) ? provider_error->valuestring : NULL) : NULL;
             const char *finnhub_error = finnhub ? goopad_finnhub_error(status, payload) : NULL;
-            if (finnhub_error)
+            if (finnhub_error) {
                 strlcpy(text, finnhub_error, sizeof(text));
-            else if (stock_error)
+                valid_data = false;
+            } else if (stock_error) {
                 strlcpy(text, stock_error, sizeof(text));
-            else if (status == 429 || (payload && (note || information)))
+                valid_data = false;
+            } else if (status == 429 || (payload && (note || information))) {
                 strlcpy(text, "Provider limit\nor key error", sizeof(text));
-            if (!strcmp(text, "Data unavailable") && (result != ESP_OK || status >= 500))
-                next[i] = now + 300;
-            if (!strcmp(text, "Data unavailable")) ESP_LOGW(TAG, "Live widget %u unavailable (HTTP %d)", i + 1, status);
-            goopad_diag_record(DIAG_WIDGET_RESULT, result, status);
-            if (!strcmp(kind, "weather") && !weather_valid) set_live_waiting(i, text);
-            else set_live_text(i, text);
+                valid_data = false;
+            }
+            if (!valid_data) ESP_LOGW(TAG, "Live widget %u response not usable (HTTP %d); retaining last reading", i + 1, status);
+            goopad_diag_record(DIAG_WIDGET_RESULT,
+                               valid_data ? ESP_OK : result != ESP_OK ? result : ESP_ERR_INVALID_RESPONSE, status);
+            xSemaphoreTake(s_config_lock, portMAX_DELAY);
+            if (strcmp(s_config, config_json)) {
+                xSemaphoreGive(s_config_lock);
+                refresh[i].attempted[source] = -1;
+                cJSON_Delete(payload);
+                break;
+            }
+            if (valid_data && weather_valid) {
+                portENTER_CRITICAL(&s_live_lock);
+                s_weather_code[i] = weather_code;
+                portEXIT_CRITICAL(&s_live_lock);
+            }
+            if (valid_data) {
+                refresh[i].good[source] = true;
+                if (sources > 1) {
+                    strlcpy(refresh[i].headlines[source], text, sizeof(*refresh[i].headlines));
+                    if (!good) {
+                        refresh[i].display_source = source;
+                        refresh[i].rotate_at = now + 60;
+                    }
+                }
+                if (sources == 1 || source == refresh[i].display_source) set_live_text(i, text);
+            } else if (!good) {
+                if (!strcmp(kind, "weather") && !weather_valid) set_live_waiting(i, "Waiting for data");
+                else set_live_text(i, "Waiting for data");
+            }
+            xSemaphoreGive(s_config_lock);
             cJSON_Delete(payload);
         }
         cJSON_Delete(root);
@@ -3674,6 +3785,34 @@ void goopad_pc_stat_text(unsigned index, bool fahrenheit, char *out, size_t capa
     } else snprintf(out, capacity, "%s\n%.0f%%", labels[index], values[index]);
 }
 
+static unsigned monitor_interval_ms(bool active, bool visible_media, bool visible_fast, bool visible_slow)
+{
+    if (!active) return 0;
+    if (visible_media) return 500;
+    if (visible_fast) return 2000;
+    if (visible_slow) return 5000;
+    return 30000;
+}
+
+static bool monitor_fast_stat(const char *stat)
+{
+    return !stat || !strcmp(stat, "summary") || !strcmp(stat, "cpu") ||
+           !strcmp(stat, "gpu") || !strcmp(stat, "net_down") || !strcmp(stat, "net_up");
+}
+
+static void monitor_merge_stat(double *stored, bool *valid, bool incoming_valid, double incoming)
+{
+    if (incoming_valid) {
+        *stored = incoming;
+        *valid = true;
+    }
+}
+
+static bool monitor_media_transient(const char *status)
+{
+    return !strcmp(status, "Media unavailable") || !strcmp(status, "Sampling media");
+}
+
 static void monitor_task(void *arg)
 {
     (void)arg;
@@ -3691,10 +3830,12 @@ static void monitor_task(void *arg)
         vTaskDelete(NULL);
         return;
     }
-    bool have_snapshot = false;
+    bool have_config = false, have_stats = false, have_media = false;
     esp_http_client_handle_t client = NULL;
     char *connection_data = NULL, *cached_url = NULL, *cached_secret = NULL, *cached_certificate = NULL;
-    int64_t snapshot_time = 0;
+    int64_t last_attempt = 0;
+    uint32_t previous_demand = 0;
+    uint32_t snapshot_epoch = 0;
     esp_err_t previous_error = ESP_OK;
     int previous_status = 200, previous_tls_error = 0, previous_tls_flags = 0;
     portENTER_CRITICAL(&s_live_lock);
@@ -3703,10 +3844,24 @@ static void monitor_task(void *arg)
     while (true) {
         int64_t cycle_start = esp_timer_get_time();
         goopad_get_config(config_json, CONFIG_MAX_BYTES + 1);
+        xSemaphoreTake(s_config_lock, portMAX_DELAY);
+        const char *cycle_config = s_config;
+#ifdef GOOPAD_CAPACITY_TEST
+        if (s_capacity_config) cycle_config = s_capacity_config;
+#endif
+        uint32_t cycle_epoch = s_companion_config_epoch;
+        bool config_matches = cycle_config && !strcmp(cycle_config, config_json);
+        xSemaphoreGive(s_config_lock);
+        if (!config_matches) {
+            vTaskDelay(pdMS_TO_TICKS(10));
+            continue;
+        }
         cJSON *root = cJSON_Parse(config_json);
         cJSON *macros = root ? cJSON_GetObjectItemCaseSensitive(root, "macros") : NULL;
         cJSON *target = NULL;
-        bool media_active = false;
+        bool visible_media = false, visible_fast = false, visible_slow = false;
+        uint32_t visible = goopad_live_visible(), media_mask = 0, demand = 0;
+        unsigned index = 0;
         for (cJSON *item = macros ? macros->child : NULL; item; item = item->next) {
             cJSON *mode = cJSON_GetObjectItemCaseSensitive(item, "actionMode");
             cJSON *widget = cJSON_GetObjectItemCaseSensitive(item, "widget");
@@ -3714,14 +3869,67 @@ static void monitor_task(void *arg)
                 cJSON_IsString(widget) && (!strcmp(widget->valuestring, "pc_monitor") ||
                                           !strcmp(widget->valuestring, "now_playing"))) {
                 if (!target) target = item;
-                if (!strcmp(widget->valuestring, "now_playing")) media_active = true;
+                bool shown = index < 32 && (visible & (UINT32_C(1) << index));
+                if (shown) demand |= UINT32_C(1) << index;
+                if (!strcmp(widget->valuestring, "now_playing")) {
+                    if (index < 32) media_mask |= UINT32_C(1) << index;
+                    if (shown) visible_media = true;
+                } else if (shown) {
+                    cJSON *stat = cJSON_GetObjectItemCaseSensitive(item, "pcStat");
+                    if (monitor_fast_stat(cJSON_IsString(stat) ? stat->valuestring : NULL)) visible_fast = true;
+                    else visible_slow = true;
+                }
+                if (demand & ~previous_demand) last_attempt = 0;
+                previous_demand = demand;
             }
+            index++;
+        }
+        bool config_changed = !have_config || snapshot_epoch != cycle_epoch ||
+                              strcmp(snapshot_config, config_json);
+        if (config_changed) {
+            strlcpy(snapshot_config, config_json, CONFIG_MAX_BYTES + 1);
+            snapshot_epoch = cycle_epoch;
+            have_config = true;
+            have_stats = have_media = false;
+            last_attempt = 0;
+            portENTER_CRITICAL(&s_monitor_lock);
+            strlcpy(s_monitor_text, "Set PC pairing", sizeof(s_monitor_text));
+            memset(s_monitor_valid, 0, sizeof(s_monitor_valid));
+            s_monitor_sampling = false;
+            portEXIT_CRITICAL(&s_monitor_lock);
+            portENTER_CRITICAL(&s_live_lock);
+            strlcpy(published_media, "PC unavailable", MEDIA_TEXT_BYTES);
+            s_media_mask = media_mask;
+            s_media_poll_ms = s_media_revision = s_media_age_ms = 0;
+            portEXIT_CRITICAL(&s_live_lock);
         }
         char text[64] = "Set PC pairing";
         strlcpy(media_text, "PC unavailable", MEDIA_TEXT_BYTES);
         double values[GOOPAD_PC_STAT_COUNT] = {0};
         bool valid[GOOPAD_PC_STAT_COUNT] = {false}, sampling = false;
-        bool deferred = false, connection_needed = false;
+        bool media_diagnostics = false;
+        uint32_t media_poll_ms = 0, media_revision = 0, media_age_ms = 0;
+        if (have_stats) {
+            portENTER_CRITICAL(&s_monitor_lock);
+            memcpy(values, s_monitor_values, sizeof(values));
+            memcpy(valid, s_monitor_valid, sizeof(valid));
+            sampling = s_monitor_sampling;
+            portEXIT_CRITICAL(&s_monitor_lock);
+        }
+        if (have_media) {
+            portENTER_CRITICAL(&s_live_lock);
+            strlcpy(media_text, published_media, MEDIA_TEXT_BYTES);
+            portEXIT_CRITICAL(&s_live_lock);
+        }
+        unsigned interval = monitor_interval_ms(target != NULL, visible_media, visible_fast, visible_slow);
+        bool due = interval && (!last_attempt || cycle_start - last_attempt >= (int64_t)interval * 1000);
+        if (!due && !config_changed) {
+            cJSON_Delete(root);
+            vTaskDelay(pdMS_TO_TICKS(100));
+            continue;
+        }
+        if (due) last_attempt = cycle_start;
+        bool connection_needed = false;
         if (!root) strlcpy(text, "Monitor config error", sizeof(text));
         if (target) {
             cJSON *url = cJSON_GetObjectItemCaseSensitive(target, "url");
@@ -3741,24 +3949,23 @@ static void monitor_task(void *arg)
             strlcpy(text, paired ? "PC unavailable" : "Pair HTTPS Companion", sizeof(text));
             if (s_connected && paired && !time_ready) {
                 strlcpy(text, "Waiting for time", sizeof(text));
-                strlcpy(media_text, "Waiting for time", MEDIA_TEXT_BYTES);
+                if (!have_media) strlcpy(media_text, "Waiting for time", MEDIA_TEXT_BYTES);
             }
-            if (s_connected && paired && time_ready && media_active) {
+            if (due && s_connected && paired && time_ready && visible_media) {
                 portENTER_CRITICAL(&s_action_lock);
                 s_media_waiting = true;
                 portEXIT_CRITICAL(&s_action_lock);
             }
             bool acquired = false;
-            if (s_connected && paired && time_ready && !network_priority_pending()) {
-                acquired = (media_active ? network_begin(pdMS_TO_TICKS(500), NETWORK_PC) :
+            if (due && s_connected && paired && time_ready && !network_priority_pending()) {
+                acquired = (visible_media ? network_begin(pdMS_TO_TICKS(500), NETWORK_PC) :
                             network_begin_background(NETWORK_PC)) == ESP_OK;
                 if (acquired && network_priority_pending()) { network_end(); acquired = false; }
             }
             portENTER_CRITICAL(&s_action_lock);
             s_media_waiting = false;
             portEXIT_CRITICAL(&s_action_lock);
-            if (s_connected && paired && time_ready && !acquired) {
-                deferred = true;
+            if (due && s_connected && paired && time_ready && !acquired) {
                 strlcpy(text, "Update deferred", sizeof(text));
             }
             if (acquired) {
@@ -3814,7 +4021,6 @@ static void monitor_task(void *arg)
                         connection_data = NULL;
                     }
                     if (preempted) {
-                        deferred = true;
                         strlcpy(text, "Update deferred", sizeof(text));
                     } else {
                         if ((err != ESP_OK || status != 200) &&
@@ -3823,17 +4029,20 @@ static void monitor_task(void *arg)
                             ESP_LOGW(TAG, "PC monitor request failed: %s, HTTP %d, TLS %d, flags %d, %lld ms",
                                      esp_err_to_name(err), status, tls_error, tls_flags,
                                      (esp_timer_get_time() - request_start) / 1000);
-                        if (err == ESP_ERR_TIMEOUT) deferred = true;
                         previous_error = err;
                         previous_status = status;
                         previous_tls_error = tls_error;
                         previous_tls_flags = tls_flags;
                     }
-                    cJSON *snapshot = err == ESP_OK && status == 200 ? cJSON_Parse(data) : NULL;
+                    cJSON *snapshot = !preempted && err == ESP_OK && status == 200 ? cJSON_Parse(data) : NULL;
                     cJSON *media_status = snapshot ? cJSON_GetObjectItemCaseSensitive(snapshot, "mediaStatus") : NULL;
                     cJSON *media_title = snapshot ? cJSON_GetObjectItemCaseSensitive(snapshot, "mediaTitle") : NULL;
                     cJSON *media_artist = snapshot ? cJSON_GetObjectItemCaseSensitive(snapshot, "mediaArtist") : NULL;
-                    if (cJSON_IsString(media_status)) {
+                    cJSON *age = snapshot ? cJSON_GetObjectItemCaseSensitive(snapshot, "mediaAgeMs") : NULL;
+                    bool stale_media = cJSON_IsNumber(age) && age->valuedouble > 4000;
+                    if (cJSON_IsString(media_status) &&
+                        (!stale_media || !strcmp(media_status->valuestring, "Media disabled"))) {
+                        bool media_ok = false;
                         if ((!strcmp(media_status->valuestring, "Playing") || !strcmp(media_status->valuestring, "Paused")) &&
                             cJSON_IsString(media_title) && cJSON_IsString(media_artist) && media_title->valuestring[0]) {
                             if (strlen(media_title->valuestring) <= 320 && strlen(media_artist->valuestring) <= 320) {
@@ -3841,23 +4050,30 @@ static void monitor_task(void *arg)
                                          !strcmp(media_status->valuestring, "Paused") ? "Paused\n" : "",
                                          media_title->valuestring, media_artist->valuestring[0] ? "\n" : "",
                                          media_artist->valuestring);
+                                media_ok = true;
                             } else {
                                 ESP_LOGW(TAG, "Companion media metadata exceeds UTF-8 byte limits");
-                                strlcpy(media_text, "Invalid media metadata", MEDIA_TEXT_BYTES);
+                                if (!have_media) strlcpy(media_text, "Invalid media metadata", MEDIA_TEXT_BYTES);
                             }
-                        } else if (!strcmp(media_status->valuestring, "Media disabled")) strlcpy(media_text, "Media disabled", MEDIA_TEXT_BYTES);
-                        else if (!strcmp(media_status->valuestring, "Media unavailable")) strlcpy(media_text, "Media unavailable", MEDIA_TEXT_BYTES);
-                        else if (!strcmp(media_status->valuestring, "Sampling media")) strlcpy(media_text, "Sampling media", MEDIA_TEXT_BYTES);
-                        else strlcpy(media_text, "No media", MEDIA_TEXT_BYTES);
+                        } else if (!strcmp(media_status->valuestring, "Media disabled")) {
+                            strlcpy(media_text, "Media disabled", MEDIA_TEXT_BYTES); media_ok = true;
+                        } else if (!strcmp(media_status->valuestring, "No media") ||
+                                   !strcmp(media_status->valuestring, "Closed") ||
+                                   !strcmp(media_status->valuestring, "Opened") ||
+                                   !strcmp(media_status->valuestring, "Changing") ||
+                                   !strcmp(media_status->valuestring, "Stopped")) {
+                            strlcpy(media_text, "No media", MEDIA_TEXT_BYTES); media_ok = true;
+                        } else if (!have_media && monitor_media_transient(media_status->valuestring)) {
+                            strlcpy(media_text, media_status->valuestring, MEDIA_TEXT_BYTES);
+                        }
+                        if (media_ok) have_media = true;
                         cJSON *revision = cJSON_GetObjectItemCaseSensitive(snapshot, "mediaRevision");
-                        cJSON *age = cJSON_GetObjectItemCaseSensitive(snapshot, "mediaAgeMs");
-                        portENTER_CRITICAL(&s_live_lock);
-                        s_media_poll_ms = (esp_timer_get_time() - request_start) / 1000;
-                        s_media_revision = cJSON_IsNumber(revision) && revision->valuedouble >= 0 &&
+                        media_poll_ms = (esp_timer_get_time() - request_start) / 1000;
+                        media_revision = cJSON_IsNumber(revision) && revision->valuedouble >= 0 &&
                             revision->valuedouble <= UINT32_MAX ? (uint32_t)revision->valuedouble : 0;
-                        s_media_age_ms = cJSON_IsNumber(age) && age->valuedouble >= 0 &&
+                        media_age_ms = cJSON_IsNumber(age) && age->valuedouble >= 0 &&
                             age->valuedouble <= UINT32_MAX ? (uint32_t)age->valuedouble : 0;
-                        portEXIT_CRITICAL(&s_live_lock);
+                        media_diagnostics = true;
                     }
                     cJSON *memory = snapshot ? cJSON_GetObjectItemCaseSensitive(snapshot, "memoryPercent") : NULL;
                     if (cJSON_IsNumber(memory) && memory->valuedouble >= 0 && memory->valuedouble <= 100) {
@@ -3872,12 +4088,12 @@ static void monitor_task(void *arg)
                             double lower = i == 6 || i == 7 ? -50 : 0;
                             double upper = i == 6 || i == 7 ? 200 : i == 3 || i == 5 ? 1e15 :
                                            i == 8 || i == 9 ? 1e12 : i == 10 ? 100000 : 100;
-                            valid[i] = cJSON_IsNumber(value) && value->valuedouble >= lower && value->valuedouble <= upper;
-                            if (valid[i]) values[i] = value->valuedouble;
-                            if (value && !cJSON_IsNull(value) && !valid[i])
-                                strlcpy(text, "Invalid PC data", sizeof(text));
-                            if (i == 1) sampling = cJSON_IsNull(value);
+                            bool value_valid = cJSON_IsNumber(value) && value->valuedouble >= lower && value->valuedouble <= upper;
+                            monitor_merge_stat(&values[i], &valid[i], value_valid,
+                                               value_valid ? value->valuedouble : 0);
+                            if (i == 1) sampling = !valid[i] && cJSON_IsNull(value);
                         }
+                        have_stats = true;
                     }
                     else if (snapshot) strlcpy(text, "Invalid PC data", sizeof(text));
                     cJSON_Delete(snapshot);
@@ -3886,7 +4102,7 @@ static void monitor_task(void *arg)
                     previous_error = ESP_ERR_NO_MEM;
                     previous_status = 0;
                     strlcpy(text, "PC connection memory error", sizeof(text));
-                    strlcpy(media_text, "Media connection memory error", MEDIA_TEXT_BYTES);
+                    if (!have_media) strlcpy(media_text, "Media connection memory error", MEDIA_TEXT_BYTES);
                 }
                 network_end();
             }
@@ -3897,31 +4113,41 @@ static void monitor_task(void *arg)
             free(connection_data);
             connection_data = NULL;
         }
-        int64_t now = esp_timer_get_time();
-        if (deferred && have_snapshot && !strcmp(snapshot_config, config_json) &&
-            now - snapshot_time < 15 * 1000000LL) {
+        goopad_get_config(config_json, CONFIG_MAX_BYTES + 1);
+        xSemaphoreTake(s_config_lock, portMAX_DELAY);
+        const char *current_config = s_config;
+#ifdef GOOPAD_CAPACITY_TEST
+        if (s_capacity_config) current_config = s_capacity_config;
+#endif
+        if (snapshot_epoch != s_companion_config_epoch ||
+            strcmp(snapshot_config, config_json) || !current_config ||
+            strcmp(snapshot_config, current_config)) {
+            have_config = have_stats = have_media = false;
+            last_attempt = 0;
+            portENTER_CRITICAL(&s_monitor_lock);
+            strlcpy(s_monitor_text, "Set PC pairing", sizeof(s_monitor_text));
+            memset(s_monitor_valid, 0, sizeof(s_monitor_valid));
+            s_monitor_sampling = false;
+            portEXIT_CRITICAL(&s_monitor_lock);
+            portENTER_CRITICAL(&s_live_lock);
+            strlcpy(published_media, "PC unavailable", MEDIA_TEXT_BYTES);
+            s_media_mask = 0;
+            s_media_poll_ms = s_media_revision = s_media_age_ms = 0;
+            portEXIT_CRITICAL(&s_live_lock);
+            xSemaphoreGive(s_config_lock);
             cJSON_Delete(root);
-            vTaskDelay(pdMS_TO_TICKS(media_active ? 250 : 1000));
             continue;
         }
-        uint32_t media_mask = 0;
-        for (unsigned i = 0; i < 32; i++) {
-            cJSON *item = cJSON_IsArray(macros) ? cJSON_GetArrayItem(macros, i) : NULL;
-            cJSON *mode = item ? cJSON_GetObjectItemCaseSensitive(item, "actionMode") : NULL;
-            cJSON *widget = item ? cJSON_GetObjectItemCaseSensitive(item, "widget") : NULL;
-            if (cJSON_IsString(mode) && !strcmp(mode->valuestring, "widget") &&
-                cJSON_IsString(widget) && !strcmp(widget->valuestring, "now_playing"))
-                media_mask |= UINT32_C(1) << i;
-        }
+        if (have_stats) text[0] = '\0';
         portENTER_CRITICAL(&s_live_lock);
         strlcpy(published_media, media_text, MEDIA_TEXT_BYTES);
         s_media_mask = media_mask;
-        portEXIT_CRITICAL(&s_live_lock);
-        if (!text[0]) {
-            strlcpy(snapshot_config, config_json, CONFIG_MAX_BYTES + 1);
-            snapshot_time = now;
-            have_snapshot = true;
+        if (media_diagnostics) {
+            s_media_poll_ms = media_poll_ms;
+            s_media_revision = media_revision;
+            s_media_age_ms = media_age_ms;
         }
+        portEXIT_CRITICAL(&s_live_lock);
         char previous[64];
         portENTER_CRITICAL(&s_monitor_lock);
         strlcpy(previous, s_monitor_text, sizeof(previous));
@@ -3934,11 +4160,9 @@ static void monitor_task(void *arg)
         memcpy(s_monitor_valid, valid, sizeof(valid));
         s_monitor_sampling = sampling;
         portEXIT_CRITICAL(&s_monitor_lock);
+        xSemaphoreGive(s_config_lock);
         cJSON_Delete(root);
-        int64_t elapsed = (esp_timer_get_time() - cycle_start) / 1000;
-        unsigned interval = media_active ? 500 : deferred ? 1000 : 2000;
-        if (elapsed < interval) vTaskDelay(pdMS_TO_TICKS(interval - elapsed));
-        else vTaskDelay(pdMS_TO_TICKS(10));
+        vTaskDelay(pdMS_TO_TICKS(100));
     }
 }
 

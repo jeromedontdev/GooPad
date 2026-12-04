@@ -178,6 +178,8 @@ const goopad_widget_style_t *goopad_widget_style(const char *key);
 bool goopad_widget_graphic_valid(const char *graphic, const char *widget, const char *stat);
 bool goopad_pc_stat_value(unsigned index, double *out);
 void goopad_live_widget_text(unsigned index, char *out, size_t capacity);
+void goopad_live_set_visible(uint32_t mask);
+uint32_t goopad_live_visible(void);
 int goopad_weather_code(unsigned index);
 bool goopad_prepare_gif(uint8_t *data, size_t *size, size_t capacity);
 #ifdef GOOPAD_CAPACITY_TEST

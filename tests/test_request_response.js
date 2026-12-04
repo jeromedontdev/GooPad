@@ -57,7 +57,7 @@ ${result}
 ${requestText}
 typedef struct { char text[768]; } lv_obj_t;
 static lv_obj_t *s_pages, *s_info_overlay, *s_battery_label, *s_gif_objects[32], *s_widget_labels[32];
-static int s_gif_pages[32], s_page_width, s_time_offset, s_widget_types[32], s_widget_stats[32];
+static int s_gif_pages[32], s_macro_page[32], s_page_width=480, s_time_offset, s_widget_types[32], s_widget_stats[32];
 static bool s_gif_paused[32], s_page_scrolling, s_menu_animating, s_stopwatch_running[32], s_pomodoro_break[32], s_alarm_enabled[32], s_widget_fahrenheit[32];
 static int64_t s_countdown_targets[32], s_stopwatch_elapsed[32], s_stopwatch_started[32];
 static int s_break_minutes[32], s_focus_minutes[32];

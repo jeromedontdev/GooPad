@@ -2158,3 +2158,48 @@ not a complete historical changelog.
   then run the default five-minute read-only soak plus observation beyond the
   reported corruption window before publication. Provider/hidden-page polling
   changes need an explicit freshness choice.
+
+## 2026-12-04 - Configurable refresh, retained readings and scroll timing
+
+- **Request:** apply the supplied provider defaults, configurable per-tile
+  foreground/background intervals (background default 3x), automatic Companion
+  cadence, retained successful data and GIF/display investigation; COM9 access
+  explicitly authorized.
+- **Changes:** firmware 0.7.21 and editor implement the interval table in
+  [api.md](api.md#network-data-refresh-policy), independent news-source
+  attempts/caches and one-minute cached rotation, and a queued HA state refresh
+  after successful GooPad HA actions. Failed, deferred or invalid reads retain
+  good data/icons; HA `unavailable`/`unknown` retain the last reading too.
+  Companion cadence follows visible media/statistics demand automatically.
+  Saved configuration changes invalidate Companion data and block in-flight
+  old-pairing results. The production scroll-progress callback no longer falls
+  through to scroll-end processing and resumes GIFs/updates mid-swipe.
+- **Compatibility:** fields are optional; existing layouts inherit defaults
+  without rewriting live configuration. Older firmware ignores interval fields
+  and reverts to its old scheduling/error-display policy. Alpha Vantage remains
+  six hours. No NVS/SD/HomeKit migration. Last-success caches are volatile and
+  may be arbitrarily old during outages; retained NWS results are not current
+  safety information. Panel clocks, buffers and synchronization are unchanged.
+- **Validation:** `Test-RefreshPolicy.ps1`, `Test-WidgetRefresh.ps1` and
+  `Test-CompanionPoll.ps1` passed with actual-source host harnesses; policy
+  tests include unavailable/unknown HA responses. Python unittest discovery
+  passed `test_ui_cache.py` (one test) and `test_web_resources.py` (four).
+  Editor `runGooPadEditorTests()` passed 7,414 checks across 2,520 layouts.
+  Its initial ungrouped-controls failure was fixed in the editor organizer.
+  The request-response C harness passed directly; its Node wrapper was not run
+  because Node is unavailable. Production ESP-IDF 6.1 `reconfigure build`
+  passed; committed-source rebuild remains the deployment prerequisite.
+- **Device preflight:** COM9 CH340/ESP32-S3 identity, exact live partition
+  table, validated active 0.7.20 and recovery 0.7.19 images, retained TLS
+  identity, protected pairing/ownership, pinned authenticated HTTPS and active
+  HomeKit were verified. A fresh Windows-DPAPI-encrypted storage snapshot was
+  preserved outside the repository. No configuration edits or actions triggered.
+- **Delivery/remaining:** source commit/push, committed-source rebuild,
+  application-only OTA, protected-storage/configuration verification and a
+  15-minute read-only soak remain pending. Longer-than-default observation is
+  chosen for timing and reported long-run display symptoms, not as proof of
+  all-day stability. Physical GIF/swipe/skew observation remains necessary.
+  Public release is held: the earlier gradient/outline visual check is still
+  outstanding, and a latest release must include a matching Companion installer
+  (the updater rejects firmware-only latest releases). Companion executable
+  source/version is unchanged; no installer rebuild/install is claimed.

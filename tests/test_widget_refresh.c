@@ -56,34 +56,8 @@ static void update_widget_graphic(unsigned i, const struct tm *now, bool synced)
 static void update_weather_icon(unsigned i) { (void)i; }
 #include "update.inc"
 
-static unsigned next_widget;
-static int64_t next[32], now = 100, next_nws_request;
-static const char *urls[32], *kinds[32];
-static int intervals[32];
-#include "schedule.inc"
-
 int main(void)
 {
-    for (unsigned i = 0; i < 32; i++) {
-        urls[i] = i < 3 || i == 31 ? "https://example.invalid" : "";
-        kinds[i] = "weather";
-        intervals[i] = 900;
-    }
-    assert(poll_cycle() == 0);
-    /* A deferred/preempted tile becomes due again before every cycle. */
-    next[0] = 0;
-    assert(poll_cycle() == 1);
-    next[0] = 0;
-    assert(poll_cycle() == 2);
-    assert(poll_cycle() == 31);
-    assert(poll_cycle() == 0);
-    assert(poll_cycle() == -1);
-    next[1] = 0;
-    kinds[1] = "weather_alerts";
-    next_nws_request = now + 30;
-    assert(poll_cycle() == -1 && next[1] == next_nws_request);
-    now += 30;
-    assert(poll_cycle() == 1);
     for (unsigned i = 0; i < MAX_MACROS; i++) {
         s_widget_labels[i] = &labels[i];
         s_widget_types[i] = 7;
@@ -135,6 +109,5 @@ int main(void)
     update_widgets();
     assert(!strcmp(labels[0].text, "00:01:15"));
     puts("Actual widget refresh: hidden pages/overlay skip rendering; swipes pause GIFs; destination catches up; hidden timers survive");
-    puts("Actual poll admission: deferred tiles do not starve peers; due times, wraparound and NWS spacing preserved");
     return 0;
 }

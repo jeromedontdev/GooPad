@@ -32,25 +32,23 @@ lock. Do not hold that lock over network or SD operations.
 
 ## Widget refresh inventory
 
-Source review on 2026-12-04 found these existing network intervals. They are
-unchanged by the hidden-page rendering/fairness fix. All configured pages poll,
-not just the visible page. Intervals are scheduling targets, not freshness
+The 0.7.21 policy implements the following on-screen defaults. Each eligible
+tile has optional foreground/background minute overrides; the background
+default is three times its foreground interval. Intervals are scheduling targets, not freshness
 guarantees: requests serialize and can wait for connectivity, time, memory,
 foreground actions or Companion media admission.
 
-| Data | Current interval | Possible lower-load policy (not implemented) |
+| Data | Default on-screen interval | Notes |
 | --- | --- | --- |
-| Weather | 15 minutes | Keep |
-| Air quality | 30 minutes | Keep |
-| NWS alerts | 60 seconds; global 30-second request spacing | Keep; do not silently reduce alert freshness |
-| Home Assistant state | 30 seconds | Keep unless explicitly opting into slower hidden-state updates |
-| Currency / Alpha Vantage stock | 6 hours | Keep; avoid extra quota-consuming refreshes on navigation |
-| Coinbase crypto | 5 minutes | 10 minutes |
-| Finnhub stock | 60 seconds | 5 minutes |
-| Single-source news | 10 minutes | Keep |
-| Multi-source news | One source fetched/displayed every 60 seconds | Separate cached source rotation from per-source 10-minute fetches |
-| GitHub counters | 30 minutes | Keep |
-| Companion | Normally 2 seconds after processing; 500 ms with media enabled | Requires separating media responsiveness from slower sensor/counter needs |
+| Weather / air quality | 60 minutes | Separate tiles |
+| NWS alerts | 15 minutes | Global 30-second request spacing retained |
+| Home Assistant state | 3 minutes | Refresh queued after a successful GooPad HA action |
+| Currency | 12 hours | Reference rate, not live trading data |
+| Alpha Vantage stock | 6 hours | Unchanged foreground default |
+| Coinbase / Finnhub | 10 minutes | Provider quotas still apply |
+| Single-source news / GitHub | 1 hour | Existing GitHub tiles remain supported |
+| Multi-source news | 15 minutes per source | Rotate successful cached sources every minute without refetching |
+| Companion | Visible media 500 ms; fast stats 2 s; other stats 5 s; hidden 30 s | Automatic; fastest visible requirement wins, stats share a response |
 
 The UI checks widgets every 500 ms, changes labels only when their text differs,
 and moves analog clock hands only when the minute changes. Hidden-page text
@@ -70,24 +68,29 @@ fix does not change request admission, foreground priority or provider quotas.
 
 News, weather and stocks use different providers but share Wi-Fi, DNS, TLS,
 memory admission and one outbound lock. A common interruption is plausible,
-not established from the reported symptoms. Deferral currently replaces a
-reading with `Update deferred`; one failed fetch replaces good data rather
-than retaining a visibly marked stale reading. Generic transport/server
-failures normally retry after five minutes, but news uses its normal source
-interval and explicit provider errors can wait their normal interval too.
+not established from the reported symptoms. Failed/invalid reads, loss of
+connectivity and admission deferrals now retain successful data/icons.
+Initial absence says `Waiting for data`; retained data can be old, including
+NWS alerts. These caches are volatile and are not an offline safety service.
+Completed failures respect the configured interval; deferral/preemption uses
+a separate short eligibility gate without consuming the provider interval.
 Logs now include the tile index, transport error name and HTTP status for
 failed non-preempted requests, without URLs, keys or content. Existing numeric
 diagnostics record transport result/status but do not identify the tile.
 
-Polling less often off screen should be a separate explicit freshness policy,
-with visible-page admission and stale indicators; simply lengthening all
-intervals would also worsen recovery after failures. A proposed noncritical
-hidden-page minimum is 30 minutes, with overdue data queued, not fetched
-synchronously on the LVGL thread, when shown. This is not implemented.
+The UI publishes a visibility mask only for a settled page, using actual macro
+indices even in compact layouts. Motion and overlays clear it. A newly shown
+tile is reevaluated against its foreground interval, without network work on
+the LVGL thread. Multi-source news keeps independent attempt times and up to
+four 640-byte PSRAM headline caches per tile. See [API bounds](api.md#network-data-refresh-policy).
 
-GIF stutter coinciding with updates is consistent with shared LVGL font-fitting
-work and CPU/PSRAM contention, but requires matched device measurements before
-claiming a fix. The display uses two PSRAM framebuffers, two 10-line internal
+The production scroll callback had a confirmed fallthrough from scroll-progress
+events into scroll-end handling, resuming GIFs/updates during a swipe. This is
+fixed and covered by actual-source host regressions. Reduced hidden rendering
+and fetch frequency also reduce competing work, but physical GIF smoothness
+still requires observation. Refresh-time CPU/PSRAM contention remains a
+hypothesis, not a measured explanation for all stutter.
+The display uses two PSRAM framebuffers, two 10-line internal
 bounce buffers, a 12 MHz pixel clock and the SDK's frame-buffer-complete callback.
 Defaults already enable `CONFIG_LCD_RGB_RESTART_IN_VSYNC`, with instructions
 and rodata in PSRAM. The installed configuration must be checked separately.

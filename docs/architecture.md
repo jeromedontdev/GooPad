@@ -39,6 +39,7 @@ service running on the ESP32.
 | Firmware service | [`main/goopad.c`](../main/goopad.c) | Configuration validation/persistence, Wi-Fi events, HTTPS handlers, action dispatch, OTA, status and widget workers. |
 | Daily alarms | [`main/goopad_alarm.c`](../main/goopad_alarm.c), [`main/goopad.c`](../main/goopad.c) | Validate saved schedules and check them in a worker independent of UI refresh and connectivity; deduplication is in RAM. |
 | Background network reads | [`main/goopad_network.c`](../main/goopad_network.c) | Bounded streaming HTTPS requests that yield to manual actions. |
+| Refresh policy | [`main/goopad_refresh.h`](../main/goopad_refresh.h), [`main/goopad.c`](../main/goopad.c) | Validated per-tile foreground/background intervals, independent news-source attempts/caches, old-data retention and automatic Companion demand. |
 | Time and headlines | [`main/goopad_time.c`](../main/goopad_time.c), [`main/goopad_news.c`](../main/goopad_news.c) | Bounded percent formatting, one-to-five separated RSS/RDF/Atom headlines through Expat, and compatible legacy JSON aggregation. |
 | Glass backdrop | [`main/goopad_glass.c`](../main/goopad_glass.c), [`main/goopad_ui.c`](../main/goopad_ui.c) | Shared downsampled/blurred RGB565 backdrop, pastel scene and scene-aligned clipped tile surfaces. |
 | Layout geometry | [`main/goopad_layout.h`](../main/goopad_layout.h) | Grid/span validation, stacked Arches and legacy ring/arc positions; editor geometry mirrors these helpers. |
@@ -102,9 +103,16 @@ build directory matches the current source, SDK or configuration.
    callback would retain a freed action. Send-only webhook behavior is retained.
 
 Time format strings belong to the UI snapshot, not the temporary parsed JSON.
-Multi-source news cycles through one primary and up to three preset feeds,
-fetching one per minute; each request retains the existing shared-network
-admission and bounded response path. Single-source polling is unchanged.
+Multi-source news cycles through successful cached readings from one primary
+and up to three preset feeds every minute. Each source has independent
+attempt timing (15 minutes by default); single-source news defaults to one
+hour. A multi-source tile lazily allocates up to four 640-byte PSRAM caches.
+Failed reads preserve successful data. The settled UI publishes an original
+macro-index visibility mask; workers apply configured foreground/background
+intervals without accessing LVGL. During scroll/overlays the mask is empty.
+Companion chooses cadence from visible media/statistics demand and rejects
+in-flight results after saved pairing/configuration changes.
+Each request retains the existing shared-network admission and bounded response path.
 Headlines run in the existing background-priority serialized network worker.
 XML responses are parsed incrementally from the shared 4 KiB scratch buffer
 and capped at 1 MiB; legacy JSON uses a 64 KiB PSRAM response buffer freed after

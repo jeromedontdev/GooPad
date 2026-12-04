@@ -172,7 +172,8 @@ validate HTTPS certificates.
 - **Widgets → News → Headlines** reads RSS/Atom and offers BBC World/Technology,
   NPR, The Guardian, NYTimes, Ars Technica, The Verge and Hacker News presets,
   plus a custom HTTPS feed URL. Choose up to three additional preset feeds
-  to alternate sources each minute; a single feed refreshes every ten minutes.
+  to alternate cached sources each minute. Each source refreshes every 15
+  minutes in multi-source tiles; a single feed refreshes hourly.
   Choose **one to five headlines** (default three), separated by divider lines.
   Only the primary feed can use a custom URL. Use fewer headlines
   or enlarge the tile when long titles cannot fit.
@@ -367,36 +368,48 @@ Weather uses latitude/longitude and Celsius or Fahrenheit. Weather data by
 [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
 temperatures are rounded and weather codes summarized. The free endpoint is for
 non-commercial use and transmits the coordinates to Open-Meteo. Weather refreshes
-every 15 minutes. Choose **Weather** for conditions, alerts or air quality;
+every 60 minutes by default. Choose **Weather** for conditions, alerts or air quality;
 choose **Market** for Stock, Cryptocurrency or Exchange rate.
 **Weather alerts (US NWS)** sends the chosen coordinates to the US National
-Weather Service about every minute per tile (with at least 30 seconds between
-all NWS requests) and shows the number and first event. It reports
-unavailable or stale data rather than treating an incomplete response as clear.
+Weather Service every 15 minutes per tile by default (with at least 30 seconds between
+all NWS requests) and shows the number and first event. Incomplete responses
+retain the last successful reading, which may no longer reflect current alerts.
 Coverage is limited to NWS alerts. This display is not a substitute for official
 emergency alerts and must not be your sole source of warnings.
-Crypto uses Coinbase USD spot prices every five minutes.
+Crypto uses Coinbase USD spot prices every ten minutes by default.
 The **Exchange rate** widget uses Frankfurter without an API key. Enter two
-different three-letter currency codes; it refreshes every six hours and shows
+different three-letter currency codes; it refreshes every twelve hours by default and shows
 the reference-rate date. These are not live market or transaction rates.
-Air quality uses Open-Meteo's model-based US AQI and refreshes every 30 minutes;
+Air quality uses Open-Meteo's model-based US AQI and refreshes every 60 minutes by default;
 it is not a local sensor or a substitute for official warnings. Existing GitHub
-profile widgets remain editable, but cannot be chosen for new tiles.
+profile widgets refresh hourly by default and remain editable, but cannot be chosen for new tiles.
 For stocks, choose Finnhub (the default for new tiles) or Alpha Vantage, and
 enter that provider's key. Finnhub's free personal-use US stock quotes refresh
-every minute per tile; its published rate limit is shared by the key, so many
+every ten minutes per tile by default; its published rate limit is shared by the key, so many
 tiles, other apps or reboots can cause throttling. Alpha Vantage refreshes every
 six hours per tile; its free quota is 25 requests per day per key. Existing
 stock tiles remain on Alpha Vantage. Quotes may be delayed. Provider errors are
-shown without raw responses; Finnhub authentication uses a header and does not
+recorded without raw responses; Finnhub authentication uses a header and does not
 follow redirects. Keys are stored in device configuration and backups; protect
-both. Live widgets
-use verified HTTPS and show unavailable on errors or provider limits. They are
-informational, not financial advice. Refreshes can be deferred while the
-network is busy or the clock is waiting to synchronize. PC stats normally poll
-about two seconds after the previous request; some hardware sensors refresh only
-every ten seconds. During brief contention or a request timeout, the last PC
-reading remains visible for up to 15 seconds; persistent problems are shown.
+both. Live widgets use verified HTTPS and retain the last successful reading
+on errors, provider limits or stale connections. Before the first success they
+show **Waiting for data**. Readings are cached in RAM, not across reboots, and
+can be old; they are informational, not financial advice.
+
+Each network-data tile offers **On-Screen Refresh** and **Background Refresh**
+in whole minutes. Leave them blank for the defaults above and a background
+interval three times the on-screen interval. Overrides allow 1–10,080 minutes
+on screen and 1–30,240 minutes in the background. Each news source uses the
+tile's interval independently; rotating cached headlines does not fetch again.
+Refreshes may wait for network access, memory or clock synchronization.
+Hidden tiles do not continuously redraw; cached pages still support swiping.
+
+Companion polling is automatic, not user configurable: visible now-playing
+requests target 500 ms, fast statistics two seconds, other visible statistics
+five seconds, and hidden widgets 30 seconds after the previous request.
+The fastest currently visible requirement wins; statistics share a response,
+and Companion's own sensor caches can update more slowly. Successful readings
+survive communication failures until replaced or the saved configuration changes.
 
 **PC now playing** uses the paired Windows Companion and displays the current
 Windows media session's title and artist. Enable **sharing and PC controls** locally
@@ -421,8 +434,9 @@ trusted certificate; HTTP and self-signed certificates are not supported. The
 token is stored in the device configuration and backups. Action tiles do not
 show live switch state. To read any entity's state, add a separate **Home
 Assistant state** widget with its entity ID, address and token. It polls about
-every 30 seconds; long or unavailable states may be reported unavailable and
-delayed data is marked stale. Only entities available to Home Assistant can be
+every three minutes by default, with a refresh queued after a successful GooPad
+Home Assistant switch/light action. Failed requests retain the last reading.
+Only entities available to Home Assistant can be
 read or controlled.
 
 ### Apple Home bridge

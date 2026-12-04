@@ -64,6 +64,19 @@ globalThis.runGooPadEditorTests = async function () {
   prepareMacroAction(cfg.macros[0],0);
   let badSources=false;try{prepareMacroAction({...cfg.macros[0],newsExtras:["guardian","guardian"]},0)}catch{badSources=true}
   check(badSources,"Duplicate news sources are rejected");
+  check(tileRefreshDefault(cfg.macros[0])===15,"Multi-source news uses a per-source 15-minute default");
+  check(!document.querySelector("[data-refresh-policy]").classList.contains("hidden"),"Internet widgets expose per-tile refresh settings");
+  change("refreshMinutes","20");change("backgroundRefreshMinutes","90");
+  prepareMacroAction(cfg.macros[0],0);
+  check(cfg.macros[0].refreshMinutes===20&&cfg.macros[0].backgroundRefreshMinutes===90,"Foreground and background intervals serialize as minutes");
+  let badRefresh=false;try{prepareMacroAction({...cfg.macros[0],refreshMinutes:1.5},0)}catch{badRefresh=true}
+  check(badRefresh,"Fractional refresh minutes are rejected");
+  change("backgroundRefreshMinutes","");
+  check(cfg.macros[0].backgroundRefreshMinutes===undefined&&document.querySelector('[data-k="backgroundRefreshMinutes"]').placeholder==="60","Blank background follows three times the custom foreground interval");
+  change("refreshMinutes","");
+  check(cfg.macros[0].refreshMinutes===undefined,"Blank foreground restores the type default");
+  check(tileRefreshDefault({actionMode:"widget",widget:"weather"})===60&&tileRefreshDefault({actionMode:"widget",widget:"home_state"})===3&&tileRefreshDefault({actionMode:"widget",widget:"exchange_rate"})===720,"Weather, HA and currency use the requested defaults");
+  check(tileRefreshDefault({actionMode:"widget",widget:"pc_monitor"})===0&&tileRefreshDefault({actionMode:"widget",widget:"now_playing"})===0,"Companion cadence is automatic rather than user configurable");
   choice("widgetCategory","market").click();choice("widget","stock").click();choice("stockProvider","alphavantage").click();
   check(cfg.macros[0].stockProvider==="alphavantage"&&!document.querySelector('[data-stock-provider="alphavantage"]').classList.contains("hidden"),"Stock provider choice reveals its matching settings");
   choice("widgetCategory","clock").click();choice("widget","datetime").click();

@@ -1,5 +1,16 @@
 # Storage layout and application-space ledger
 
+## 0.7.21 configurable-refresh candidate (2026-12-04)
+
+The ESP-IDF 6.1 production `reconfigure build` uses the dedicated fresh-default
+configuration from the refresh investigation, with HomeKit/NVS block storage,
+PSRAM-first LVGL and RGB VSYNC restart enabled and diagnostic render flags off.
+The matching editor pack is `web-caa49fb5fd61.gwp` (371,669 bytes, SHA-256
+`caa49fb5fd61506a25e5653217bf53f6ab9c7492fb0b7ead01caf33b2fef4e45`).
+The committed-source image measurements and deployment outcome will be recorded
+after rebuilding; worktree binaries are not release assets. See the
+[change log](change-log.md). App-slot headroom is separate from runtime PSRAM.
+
 ## Refresh investigation development build (2026-12-04)
 
 The fresh-default ESP-IDF 6.1 production `reconfigure build` is

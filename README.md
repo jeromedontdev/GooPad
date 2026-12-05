@@ -730,10 +730,17 @@ the OTA partition table. Later updates use an application-only image.
 
 ## Build and flash
 
-Install ESP-IDF 6.1 and its tools, then build from PowerShell in this directory:
+**ESP-IDF environment setup (required):** Install ESP-IDF **6.1** to a persistent location. The default Windows location is `C:\esp\v6.1\esp-idf`. Activate the environment in PowerShell with:
 
 ```powershell
 & C:\esp\v6.1\esp-idf\export.ps1
+```
+
+This configures the Python environment, tools, and sets `IDF_PATH`. The activation is session-scoped; each new PowerShell window requires re-running this export script. Verify activation with `idf.py --version` (should show v1.0.3 or later for IDF 6.1).
+
+**Build firmware:** Use a dedicated build directory to avoid stale artifacts:
+
+```powershell
 idf.py -B C:\Temp\GooPad-idf-build build
 ```
 

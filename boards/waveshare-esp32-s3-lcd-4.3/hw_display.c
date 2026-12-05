@@ -7,6 +7,7 @@
 #include "app.h"
 #include "esp_log.h"
 #include "esp_lcd_panel_ops.h"
+#include "esp_lvgl_port.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
@@ -32,25 +33,55 @@ esp_err_t hw_display_init(lv_display_t **out_disp)
         return ESP_ERR_INVALID_STATE;
     }
 
-    /* Enable display (RGB doesn't have DISP line, so NOT_SUPPORTED is OK) */
-    esp_err_t disp_err = esp_lcd_panel_disp_on_off(panel, true);
-    if (disp_err != ESP_OK && disp_err != ESP_ERR_NOT_SUPPORTED) {
-        ESP_LOGE(TAG, "Failed to enable display: %s", esp_err_to_name(disp_err));
-        return disp_err;
+    /* Initialize LVGL port library */
+    const lvgl_port_cfg_t lvgl_cfg = {
+        .task_priority = 4,
+        .task_stack = 6144,
+        .task_affinity = -1,
+        .task_max_sleep_ms = 500,
+        .timer_period_ms = 5
+    };
+    esp_err_t err = lvgl_port_init(&lvgl_cfg);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "LVGL port init failed: %s", esp_err_to_name(err));
+        return err;
     }
 
-    /* Initialize LVGL */
-    lv_init();
+    /* Configure display using LVGL port library */
+    const lvgl_port_display_cfg_t disp_cfg = {
+        .panel_handle = panel,
+        .buffer_size = BSP_LCD_H_RES * BSP_LCD_V_RES,
+        .double_buffer = 0,  /* Single buffer due to PSRAM constraints */
+        .hres = BSP_LCD_H_RES,
+        .vres = BSP_LCD_V_RES,
+        .monochrome = false,
+        .color_format = LV_COLOR_FORMAT_RGB565,
+        .rotation = {
+            .swap_xy = false,
+            .mirror_x = false,
+            .mirror_y = false,
+        },
+        .flags = {
+            .buff_dma = false,
+            .buff_spiram = true,  /* Allocate LVGL buffer in PSRAM */
+            .full_refresh = false,
+            .direct_mode = true,  /* Direct mode for RGB LCD */
+        }
+    };
 
-    /* Create LVGL display */
-    s_disp = lv_display_create(BSP_LCD_H_RES, BSP_LCD_V_RES);
+    const lvgl_port_display_rgb_cfg_t rgb_cfg = {
+        .flags = {
+            .bb_mode = false,  /* Not using bounce buffer mode */
+            .avoid_tearing = true,  /* Use internal buffers to avoid tearing */
+        }
+    };
+
+    /* Add RGB display - this sets up all flush callbacks and synchronization */
+    s_disp = lvgl_port_add_disp_rgb(&disp_cfg, &rgb_cfg);
     if (!s_disp) {
-        ESP_LOGE(TAG, "Failed to create LVGL display");
+        ESP_LOGE(TAG, "Failed to create LVGL RGB display");
         return ESP_ERR_NO_MEM;
     }
-
-    lv_display_set_color_format(s_disp, LV_COLOR_FORMAT_RGB565);
-    lv_display_set_buffers(s_disp, NULL, NULL, BSP_LCD_H_RES * BSP_LCD_V_RES * 2, LV_DISPLAY_RENDER_MODE_PARTIAL);
 
     *out_disp = s_disp;
     return ESP_OK;

@@ -29,11 +29,21 @@ Existing clones need to reconcile their corresponding rewritten histories.
 
 ## Build
 
-Install ESP-IDF **6.1** and its tools. In PowerShell, activate its environment
-and use a dedicated build directory. Adjust the ESP-IDF installation path:
+**ESP-IDF environment setup (required):** Install ESP-IDF **6.1** to a persistent location. If installed at `C:\esp\v6.1\esp-idf`, activate it in PowerShell with:
 
 ```powershell
 & C:\esp\v6.1\esp-idf\export.ps1
+```
+
+This script configures the Python environment, tools, and sets `IDF_PATH`. The activation is session-scoped; each new PowerShell window requires re-running the export script. Alternative locations: adjust the path accordingly. Verify activation:
+
+```powershell
+idf.py --version    # Should output v1.0.3 or later for IDF 6.1
+```
+
+**Build with IDF:**  use a dedicated build directory to avoid stale artifacts.
+
+```powershell
 idf.py -B C:\Temp\GooPad-idf-build build
 ```
 

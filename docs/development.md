@@ -2,7 +2,8 @@
 
 Read [architecture.md](architecture.md) for ownership and runtime flow,
 [api.md](api.md) for contracts, and the [README](../README.md) for user setup.
-These instructions assume Windows/PowerShell and an ESP32-S3-4848S040 board.
+These instructions assume Windows/PowerShell and an ESP32-S3-4848S040 board (default) or similar variants.
+For board-specific setup, see the board directory (e.g., `boards/waveshare-esp32-s3-lcd-4.3/README.md`).
 Use your own paths and detected serial port.
 
 ## First orientation
@@ -16,6 +17,10 @@ Use your own paths and detected serial port.
 3. Identify the change's persistence and security boundaries. Test with
    synthetic configuration first; a real user's paired device and SD card
    contain data that cannot be reconstructed from a config backup alone.
+4. **For external board backends** (e.g., Waveshare boards): Check the board's
+   README for GPIO conflicts, console configuration, and board-specific build
+   steps. Set `GOOPAD_BOARD_DIR` environment variable or use
+   `idf.py -B build-<board>` naming convention to maintain separate build outputs.
 
 The product repository's history and release tags were rewritten on 2026-11-28
 to correct commit attribution. Trees and release assets were preserved, but

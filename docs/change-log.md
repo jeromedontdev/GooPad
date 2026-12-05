@@ -46,14 +46,16 @@ released merely because it was installed.
   - Build output confirms all components linked successfully
   - Waveshare 4.3 flashed and booted previously; display issue was software, not hardware
 - **Delivery:**
-  - Source commits `22e7205` (version bump), `d221cb4` (change-log), and `e13187a` (display fix + docs) pushed to main branch
+  - Source commits `22e7205` (version bump), `d221cb4` (change-log), `e13187a` (display fix + docs), and `5eddf7b` (change-log doc) pushed to main branch
   - Build completed via ESP-IDF 6.1 with dedicated build directory `C:\Temp\GooPad-idf-build`
-  - Release artifacts staged in `dist/` directory ready for GitHub release
-  - Device flash pending: Waveshare device needs to be connected for validation
+  - Git tag v0.7.24 created and pushed to origin
+  - **GitHub release v0.7.24 published** at https://github.com/jeromedontdev/esp32-s3-4848s040-test-suite/releases/tag/v0.7.24
+  - Release includes all three artifacts (merged, OTA, license) and comprehensive release notes
+  - Release notes document display fix root cause and solution, Companion versioning decoupling, Waveshare 4.3 support, and installation instructions
 - **Remaining:**
-  - Flash v0.7.24 to Waveshare device on COM30 and verify display renders
+  - Flash v0.7.24 to Waveshare device on COM30 and verify display renders (requires device connection)
+  - Device soak test on Waveshare 4.3 to verify stability with display rendering
   - Device soak on original Guition board if available to verify no regressions
-  - Create and publish GitHub release v0.7.24 with built artifacts
   - After display confirmed: resolve GT911 touch and SD card GPIO/I2C issues for future v0.7.25
 
 ## 2026-12-05 - Version 0.7.24 (Waveshare 4.3 board support release - SUPERSEDED by display fix above)

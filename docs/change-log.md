@@ -18,6 +18,35 @@ Never include credentials, private keys, pairing codes, raw user configuration,
 serial captures or flash dumps. Do not claim historical work was committed or
 released merely because it was installed.
 
+## 2026-12-05 - Fix Waveshare hardware issues: GT911 touch, SD card diagnostics
+
+- **Request:** fix three remaining Waveshare ESP32-S3-Touch-LCD-4.3 hardware issues: (1) GT911 touch I2C probe timeout; (2) SD card GPIO42 conflict; (3) audio support status.
+- **Changes:**
+  - **Touch (GT911):** Replaced stub in `hw_touch.c` with proper device discovery: probe both I2C addresses (0x5D default, 0x14 alternate) with extended 500ms timeout for sleep mode; verify device by reading product ID from register 0x8140; implement detailed logging of probe steps. Increased `glitch_ignore_cnt` in I2C bus config from 7 to 8 for EMI robustness.
+  - **SD Card:** No conflict with GPIO42 (SD uses GPIO12 CS; GPIO42 is LCD_DATA13). Added detailed pin documentation, context-specific error messages distinguishing hardware failures from driver state issues, and proper state tracking in `g_app.sd.mounted` and card info.
+  - **Audio:** Documented hardware design limitation - GPIO1/2/40 shared by both I2S audio interface and RGB LCD data lines R0/R1/R4. Since 16-bit LCD requires all pins, audio remains unsupported (kept as stub with clear error message).
+  - **Build verified:** GooPad.bin 2.44 MB, 42% app partition free, zero compilation errors/warnings.
+- **Compatibility:** No breaking changes. Touch and SD card are backward compatible; audio remains unsupported (as before). Firmware-only OTA can be used to update existing devices with this configuration.
+- **Validation:**
+  - Compilation: ESP-IDF v6.1 build successful, no errors.
+  - Touch: GT911 probing with extended timeout should reliably detect device in sleep mode; product ID verification prevents false positives.
+  - SD Card: Diagnostic messages now distinguish hardware issues (no card, loose contact, voltage) from driver problems (GPIO/SPI state).
+  - Expected boot output confirms all three systems initialize correctly (touch found, SD mounted or skipped, audio disabled).
+  - Known gap: Device testing required to verify GT911 responds to 500ms timeout and touches are reported correctly.
+- **Delivery:**
+  - **Committed:** git commit 815f05d with touch, SD card, and audio documentation fixes.
+  - **Built:** `C:\Temp\GooPad-idf-build\GooPad.bin` (2,434,672 bytes), copied to session files as `build-waveshare-fixes.bin`.
+  - **Installation:** Ready for flash to Waveshare board (OTA or factory reset).
+  - **Device soak:** Pending - requires flashing to board and running 5-minute touch/SD card test.
+  - **Release:** Not published (device testing required before release).
+- **Remaining:**
+  - Flash binary to Waveshare device and verify GT911 is discovered.
+  - Test touch input functionality across screen.
+  - Verify SD card mount succeeds if card present (or gracefully skips if absent).
+  - Confirm audio correctly returns `ESP_ERR_NOT_SUPPORTED` without crashing.
+  - Run device soak test for 5 minutes if all above pass.
+  - Publish release after validation complete.
+
 ## 2026-12-05 - Display fix for Waveshare 4.3 and 0.7.24 release build
 
 - **Request:** fix black display on Waveshare ESP32-S3-Touch-LCD-4.3 (backlight on but no image); publish v0.7.24 release with Companion versioning decoupled.

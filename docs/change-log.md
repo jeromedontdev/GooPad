@@ -2303,3 +2303,22 @@ not a complete historical changelog.
   and older still need a tag-matching installer, so 0.7.23 is the transition.
 - **Validation:** Companion unit tests 48/48 passed (new test covers
   firmware-only, unchanged-installer, newer-installer and duplicate cases).
+- **Packaging:** Companion 0.7.23 built from `f48cec4` (PyInstaller 6.22.3,
+  Python 3.12); Defender (signature 1.463.608.0, engine 1.1.26100.4) found no
+  threats in the package directory, ZIP, installer or final release directory.
+  Isolated frozen legacy updater -> installer -> restart chain: the first
+  300 s run failed once because `/monitor` reported "Sampling media" while the
+  fixture had sharing off (only reachable if the fixture config enabled
+  sharing; hypothesis: input reached the test's on-screen GUI; temp directory
+  was not kept, so unconfirmed); a 30 s rerun and a full 300 s rerun passed
+  (61 samples, 0 errors, configuration and TLS identity preserved). The ZIP
+  matches the package except bytecode caches written by that test. Release
+  packaging tests passed.
+- **Release:** published `v0.7.23` on `jeromedontdev/GooPad` targeting
+  `f48cec4` as latest: OTA 0.7.23 (sha256 `22119003…`, the installed image built
+  from `653e073`), SD resources (from the published 0.7.18 bundle plus editor
+  `web-caa49fb5fd61.gwp`; recovery editor retained), notices, build inputs,
+  Companion 0.7.23 ZIP and installer, `SHA256SUMS.txt`. All eight GitHub asset
+  digests match. Against the live API, Companion 0.7.23 reports no update and
+  the 0.7.20 perspective is offered the 0.7.23 installer. Future firmware-only
+  releases should re-attach these same Companion files unchanged.

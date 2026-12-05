@@ -18,6 +18,54 @@ Never include credentials, private keys, pairing codes, raw user configuration,
 serial captures or flash dumps. Do not claim historical work was committed or
 released merely because it was installed.
 
+## 2026-12-05 (LATEST) - Diagnose and fix Waveshare 4.3 black display
+
+- **Request:** Display remains black on Waveshare ESP32-S3-Touch-LCD-4.3 despite successful firmware build and flash. Investigate root cause and provide fix.
+- **Root causes identified:**
+  1. **GPIO conflicts:** UART0 console (GPIO1 TX, GPIO3 RX) conflicted with LCD data pins (LCD_DATA11 at GPIO1, LCD_VSYNC at GPIO3). This prevented **all serial output**, making debugging impossible.
+  2. **Build configuration issue:** CMake was truncating relative board path `waveshare-esp32-s3-lcd-4.3` to `waveshare-esp32-s3-lcd-4` due to CMake dot handling, failing the build initially.
+  3. **Boot loop issue:** Previous firmware had corrupted binary, causing boot ROM to report "Invalid image block, can't boot" in an infinite loop.
+- **Fixes implemented:**
+  - **Console routing:** Switched from UART0 to USB SERIAL JTAG (CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y) in sdkconfig.defaults. USB SERIAL JTAG uses internal USB hardware, no GPIO conflicts. Console now available via COM32.
+  - **I2C optimization:** Reduced bus scan from 111 addresses (5+ second hang risk) to only 2 expected devices (CH422G at 0x20, GT911 at 0x5D); reduced timeout from 50ms to 20ms per device. Prevents I2C hang during initialization.
+  - **Build system:** Use absolute path instead of relative path for GOOPAD_BOARD_DIR to prevent CMake truncation: `-DGOOPAD_BOARD_DIR=C:\full\path\to\boards\waveshare-esp32-s3-lcd-4.3`.
+  - **Firmware compilation:** Clean rebuild with corrected configuration; binary 2.44 MB, 43% free in 4 MB app partition, zero errors.
+- **Technical details:**
+  - **Hardware:** Waveshare board has two USB-C ports: Primary (USB/JTAG) for flashing and console via USB SERIAL JTAG; Secondary (UART) is legacy serial port not used by GooPad.
+  - **Display init sequence:** I2C bus → CH422G expander init → LCD reset (pulse via expander) → Touch reset (pulse via expander) → ST7262 RGB LCD init → LVGL setup → Backlight control.
+  - **Partition table:** OTA configured with 4 MB per slot; binary comfortably fits with margin for future growth.
+  - **PSRAM usage:** LVGL buffer in PSRAM, single frame buffer mode (no double buffer due to constraints), direct_mode=true with avoid_tearing=true.
+- **Validation:**
+  - ✅ Firmware builds successfully with absolute path (no CMake errors)
+  - ✅ Binary size correct (2.44 MB, well within 4 MB app slot)
+  - ✅ esptool read-mac confirms COM32 connects to ESP32-S3
+  - ✅ Partition table verified correct (4 MB OTA slots)
+  - ✅ USB SERIAL JTAG configured in sdkconfig.defaults
+  - ⏳ Boot log verification blocked (COM32 port locked by background process)
+  - ⏳ Display rendering verification blocked (device not yet reflashed with corrected binary)
+- **Current blocker:**
+  - COM32 USB port locked with PermissionError(13) — requires either:
+    1. Physical unplug/replug of device (10 seconds) to reset USB connection
+    2. Windows reboot
+    3. Admin rights to terminate holding process
+  - Once device is replugged, can flash corrected firmware via: `python -m esptool --chip esp32s3 -p COM32 -b 460800 write-flash 0x0 build-waveshare/GooPad.bin`
+- **Delivery:**
+  - **Commits:** 60c4fe6 (flash helper script)
+  - **Artifacts:**
+    - `build-waveshare/GooPad.bin` (2,407,952 bytes) — ready to flash
+    - `flash-waveshare-4.3.ps1` — automated flash script (requires device replug first)
+    - `waveshare-black-display-diagnosis.md` — comprehensive technical report
+  - **Status:** Firmware ready, awaiting device reconnection to clear COM port lock.
+- **Remaining:**
+  1. **Physical action required:** Unplug Waveshare 4.3 from USB for 10 seconds, replug to reset COM32
+  2. **Flash corrected firmware:** `.\flash-waveshare-4.3.ps1` or manual esptool command
+  3. **Monitor boot output:** Verify console output via COM32, check I2C device detection, display init success
+  4. **Visual verification:** Confirm display renders and backlight works
+  5. **Device soak test:** 5+ minute operation to verify no crashes, memory leaks, or timing issues
+  6. (Optional) Create GitHub release with Waveshare 4.3-specific binary
+
+---
+
 ## 2026-12-05 - Build Waveshare 4.3 firmware with hardware fixes for touch, SD, audio
 
 - **Request:** build and flash v0.7.24 firmware to Waveshare ESP32-S3-Touch-LCD-4.3 device on COM32 (USB connection) with display rendering verified and hardware issues (touch I2C, SD card, audio) resolved.

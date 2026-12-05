@@ -134,7 +134,9 @@ static esp_err_t display_init(void)
         },
         .flags = {
             .double_fb = false,  /* Disable double buffering due to PSRAM constraints */
+            .no_fb = true,  /* Don't allocate framebuffer here, we'll use LVGL's buffer */
         },
+        .bounce_buffer_size_px = 16 * BSP_LCD_H_RES,  /* Bounce buffer for DMA transfers (16 lines of 800px) */
     };
 
     esp_err_t err = esp_lcd_new_rgb_panel(&panel_config, &s_panel);
@@ -298,4 +300,9 @@ void board_i2c_scan(void)
             ESP_LOGI(TAG, "I2C device found at 0x%02x", addr);
         }
     }
+}
+
+esp_lcd_panel_handle_t board_get_panel(void)
+{
+    return s_panel;
 }

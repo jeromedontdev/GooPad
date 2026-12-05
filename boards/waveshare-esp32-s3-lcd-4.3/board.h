@@ -60,3 +60,6 @@
 /* SD card mount point */
 #define BSP_SD_MOUNT_POINT "/sdcard"
 
+/* Board API */
+#include "esp_lcd_panel_io.h"
+esp_lcd_panel_handle_t board_get_panel(void);

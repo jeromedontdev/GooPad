@@ -48,6 +48,10 @@ set(goopad_sources
 set(GOOPAD_BOARD_DIR "" CACHE PATH "External GooPad board backend directory")
 set(board_sources board.c hw_display.c hw_touch.c hw_sdcard.c hw_audio.c hw_gpio.c)
 if(GOOPAD_BOARD_DIR)
+    # Resolve board path relative to project root
+    if(NOT IS_ABSOLUTE "${GOOPAD_BOARD_DIR}")
+        set(GOOPAD_BOARD_DIR "${CMAKE_SOURCE_DIR}/${GOOPAD_BOARD_DIR}")
+    endif()
     get_filename_component(GOOPAD_BOARD_DIR "${GOOPAD_BOARD_DIR}" ABSOLUTE)
     foreach(source IN LISTS board_sources)
         if(NOT EXISTS "${GOOPAD_BOARD_DIR}/${source}")

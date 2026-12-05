@@ -24,6 +24,7 @@ static void *json_malloc(size_t size)
 void app_main(void)
 {
     ESP_LOGI(TAG, "=== GooPad starting ===");
+    ESP_LOGI(TAG, "NVS init...");
 
     cJSON_Hooks json_hooks = {.malloc_fn = json_malloc, .free_fn = free};
     cJSON_InitHooks(&json_hooks);
@@ -35,12 +36,14 @@ void app_main(void)
             vTaskDelay(pdMS_TO_TICKS(1000));
         }
     }
+    
+    ESP_LOGI(TAG, "NVS OK, board init...");
 
     if (board_init() != ESP_OK) {
         ESP_LOGE(TAG, "board init failed");
     }
-
-    /* Display first: everything else reports through it. */
+    
+    ESP_LOGI(TAG, "Board OK, display init...");
     lv_display_t *disp = NULL;
     if (hw_display_init(&disp) != ESP_OK) {
         ESP_LOGE(TAG, "display init failed - halting");

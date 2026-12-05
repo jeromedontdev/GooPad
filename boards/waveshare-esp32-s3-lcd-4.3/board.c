@@ -233,11 +233,14 @@ esp_err_t board_init(void)
         return err;
     }
 
-    /* Scan I2C bus to find devices */
-    ESP_LOGI(TAG, "scanning I2C bus for devices:");
-    for (uint8_t addr = 0x08; addr < 0x78; addr++) {
-        if (i2c_master_probe(s_i2c_bus, addr, 50) == ESP_OK) {
-            ESP_LOGI(TAG, "  I2C device found at 0x%02x", addr);
+    /* Scan I2C bus to find devices - reduced timeout and scope to avoid hangs */
+    ESP_LOGI(TAG, "scanning I2C bus for expected devices:");
+    uint8_t expected_addrs[] = {BSP_EXPANDER_I2C_ADDR, BSP_TOUCH_I2C_ADDR};
+    for (size_t i = 0; i < sizeof(expected_addrs) / sizeof(expected_addrs[0]); i++) {
+        if (i2c_master_probe(s_i2c_bus, expected_addrs[i], 20) == ESP_OK) {
+            ESP_LOGI(TAG, "  I2C device found at 0x%02x", expected_addrs[i]);
+        } else {
+            ESP_LOGW(TAG, "  I2C device NOT found at 0x%02x (expected)", expected_addrs[i]);
         }
     }
 

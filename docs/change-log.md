@@ -2278,3 +2278,12 @@ not a complete historical changelog.
   downgrade-safe.
 - **Validation:** production `reconfigure build` passed (0x252670 bytes, 42%
   app slot free; only pre-existing deprecation warnings).
+- **Delivery:** committed and pushed `653e073`; installed app-only over pinned
+  HTTPS OTA (active 0.7.23, recovery 0.7.22; configuration, primary NVS and
+  HomeKit transitions verified; editor matches source). After reboot the grid
+  was up by 16 s (`page=0 pages=2`), serial swipes moved pages both ways, and
+  12 tiles, 2 pages and 3 live widgets rendered with no waiting/unavailable
+  text. 10-minute read-only soak passed: 41 samples, 0 errors, 0 warnings,
+  0 reboots; internal free minimum 38,019 bytes, largest block 16,384 bytes,
+  PSRAM minimum 2,870,468 bytes; configuration unchanged. Public release held
+  pending physical validation and a matching Companion installer.

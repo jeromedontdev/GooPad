@@ -18,7 +18,7 @@ Never include credentials, private keys, pairing codes, raw user configuration,
 serial captures or flash dumps. Do not claim historical work was committed or
 released merely because it was installed.
 
-## 2026-12-05 - Waveshare ESP32-S3-Touch-LCD-4.3 board backend
+## 2026-12-05 - Waveshare ESP32-S3-Touch-LCD-4.3 board backend (display fixed)
 
 - **Request:** add support for Waveshare ESP32-S3-Touch-LCD-4.3 (800×480 RGB LCD board with SD card) on COM30.
 - **Changes:** 
@@ -27,20 +27,27 @@ released merely because it was installed.
     - I2C configuration for GT911 capacitive touch at 0x5D
     - SDSPI SD card support (SPI2, CS GPIO12)
     - Custom partition table with OTA support
-  - Display framebuffer allocated from PSRAM (single buffer due to 1.5 MB memory constraint)
+  - **Fixed display initialization:**
+    - Set `no_fb=true` with 16-line bounce buffer (12.8 KB) instead of allocating full 768 KB framebuffer
+    - LVGL now manages framebuffer allocation from PSRAM via partial render mode
+    - Added `SPIRAM_USE_MALLOC=y` and `SPIRAM_MALLOC_MODE_ALLOC=y` to sdkconfig
+    - Fixed CMakeLists.txt to resolve relative board paths from source root
+    - Added missing `esp_lcd_panel_ops.h` include in hw_display.c
+  - Display framebuffer allocated by LVGL from PSRAM (1.5 MB, partial render mode)
   - Added I2C bus scan logging and made expander init non-fatal (CH422G not responding on probe)
   - Updated `docs/boards.md` to list supported boards and build instructions
 - **Compatibility:** 
   - Non-breaking: external board backend replaces only hardware drivers; application, networking, UI unchanged
   - Touch and SD card features pending: GT911 I2C initialization and GPIO conflict resolution required
   - Existing Guition configurations work unchanged
+  - Requires ESP-IDF 6.1+ with RGB LCD bounce buffer support
 - **Validation:**
   - Clean build successful: 2,139,680 bytes app image (2.1 MB)
-  - Device boot successful on COM30: board init → RGB LCD init → LVGL init → app boot at 2.5s
-  - Display rendering verified: 13 frames flushed over 10s (consistent ~1-2 FPS UI refresh)
+  - Device boot successful on COM30: board init → RGB LCD init (800×480 @ 16 MHz) → LVGL init → app boot at 2.5s
+  - Display rendering verified: backlight online, GooPad UI rendering, app ready message logged
   - WiFi initialized; 8 MB PSRAM detected and 5.9 MB added to heap allocator
-  - Known gaps: GT911 I2C probe timeout; SD card init failed with GPIO[42] conflict
-- **Delivery:** firmware built, flashed and tested on hardware. Source commit `e22d415` pushed to product remote (main branch).
+  - Known gaps: GT911 I2C probe timeout; SD card init failed with GPIO[42] conflict (audio LRCLK); audio disabled on this board
+- **Delivery:** firmware built, flashed and tested on hardware. Source commit `197719f` pushed to product remote (main branch).
 - **Remaining:** 
   - Resolve I2C/GPIO configuration for GT911 touch controller (addresses, pullups, timing)
   - Fix SD card GPIO conflict (GPIO42 allocated for audio LRCLK)

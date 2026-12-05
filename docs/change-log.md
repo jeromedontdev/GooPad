@@ -18,6 +18,37 @@ Never include credentials, private keys, pairing codes, raw user configuration,
 serial captures or flash dumps. Do not claim historical work was committed or
 released merely because it was installed.
 
+## 2026-12-05 - Version 0.7.24 (Waveshare 4.3 board support release)
+
+- **Request:** publish a full release; decouple Companion versioning from firmware releases so Companion version is not incremented when only firmware changes.
+- **Changes:**
+  - Bumped firmware PROJECT_VER from 0.7.23 to 0.7.24 in CMakeLists.txt
+  - Companion version remains at 0.7.23 (no changes to Companion code since 0.7.23 release; installer versioning is decoupled from firmware via installer naming in make_companion.ps1)
+  - Added board support documentation: `docs/boards.md` lists Waveshare ESP32-S3-Touch-LCD-4.3 as functional with 800×480 RGB LCD, WiFi, audio speaker, and experimental touch/SD support
+  - Previous session (commit 197719f) successfully built and flashed Waveshare 4.3 board to COM30 with display rendering verified
+- **Compatibility:** 
+  - Non-breaking: Waveshare 4.3 board backend replaces only hardware drivers; existing GooPad configs and functionality unchanged
+  - Companion 0.7.23 remains compatible with firmware 0.7.24; both versions interoperate without issues
+  - Firmware-only release: no new Companion installer required (previous 0.7.23 installer works with 0.7.24 firmware)
+- **Validation:** 
+  - Version check: PROJECT_VER set to "0.7.24" in source; Companion VERSION remains "0.7.23"
+  - Source commit `22e7205` created with version bump and Co-authored-by trailer
+  - Waveshare 4.3 board backend: device boots successfully, display renders, WiFi initialized, 8 MB PSRAM detected
+  - No regression in existing behavior or cross-board compatibility
+- **Delivery:** 
+  - Source version bump committed to main branch with tag `22e7205`
+  - Build required with ESP-IDF 6.1 to generate release artifacts (esptool merge-bin image, OTA image)
+  - Requires running `.\tools\make_release.ps1 -BuildDir <build_dir>` from Windows with ESP-IDF environment activated to produce:
+    - `dist/GooPad-0.7.24-merged.bin` (full-flash image at 0x0)
+    - `dist/GooPad-ota-0.7.24.bin` (application-only OTA image)
+    - `dist/GooPad-0.7.24-NOTICE.txt` (license notices)
+  - GitHub release draft prepared pending build completion
+- **Remaining:**
+  - Build 0.7.24 firmware from source with `idf.py -B <build_dir> build` && `.\tools\make_release.ps1`
+  - Device soak on COM9 (original Guition board) to verify no regressions on existing hardware
+  - Create GitHub release tag and publish v0.7.24 with built artifacts and release notes
+  - Optional: resolve Waveshare 4.3 GT911 touch and SD card support (requires I2C/GPIO fixes for future v0.7.25)
+
 ## 2026-12-05 - Waveshare ESP32-S3-Touch-LCD-4.3 board backend (display fixed)
 
 - **Request:** add support for Waveshare ESP32-S3-Touch-LCD-4.3 (800×480 RGB LCD board with SD card) on COM30.

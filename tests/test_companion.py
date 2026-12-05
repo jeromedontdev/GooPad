@@ -152,6 +152,17 @@ class CompanionUpdateTests(unittest.TestCase):
             with self.subTest(tag=tag), self.assertRaises(ValueError):
                 self.check({"tag_name": tag, "assets": [self.asset]})
 
+    def test_companion_version_is_independent_of_firmware_tag(self):
+        current = dict(self.asset, name=f"GooPadCompanion-Setup-{self.update.VERSION}.exe")
+        self.assertIsNone(self.check({"tag_name": "v99.0.0", "assets": []}))
+        self.assertIsNone(self.check({"tag_name": "v99.0.0", "assets": [current]}))
+        release = self.check({"tag_name": "v99.0.0", "assets": [self.asset]})
+        self.assertEqual(release["version"], "9.2.3")
+        self.assertEqual(release["url"], self.update.DOWNLOAD_ROOT +
+                         "/v99.0.0/GooPadCompanion-Setup-9.2.3.exe")
+        with self.assertRaises(ValueError):
+            self.check({"tag_name": "v99.0.0", "assets": [self.asset, current]})
+
     def test_download_checks_size_and_digest_and_cleans_failed_files(self):
         release = self.check(self.metadata)
         with patch.object(self.update.tempfile, "tempdir", self.temp.name), \

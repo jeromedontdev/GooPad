@@ -13,12 +13,15 @@ from urllib.request import HTTPSHandler, HTTPRedirectHandler, Request, build_ope
 import certifi
 
 
-VERSION = "0.7.20"
+# Increment only when Companion itself changes; firmware releases do not
+# require a new Companion version.
+VERSION = "0.7.23"
 RELEASE_API = "https://api.github.com/repos/jeromedontdev/GooPad/releases/latest"
 DOWNLOAD_ROOT = "https://github.com/jeromedontdev/GooPad/releases/download"
 MAX_METADATA = 2 * 1024 * 1024
 MAX_INSTALLER = 100 * 1024 * 1024
 VERSION_PATTERN = re.compile(r"(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})\Z")
+INSTALLER_PATTERN = re.compile(r"GooPadCompanion-Setup-((?:0|[1-9]\d{0,4})\.(?:0|[1-9]\d{0,4})\.(?:0|[1-9]\d{0,4}))\.exe")
 
 
 def version_parts(version):
@@ -59,18 +62,23 @@ def check_for_update():
     tag = release.get("tag_name")
     if not isinstance(tag, str):
         raise ValueError("Release has no version.")
-    version = tag[1:] if tag.startswith("v") else tag
-    newer = version_parts(version) > version_parts(VERSION)
-    if not newer:
-        return None
+    version_parts(tag[1:] if tag.startswith("v") else tag)
     assets = release.get("assets")
     if not isinstance(assets, list):
         raise ValueError("Release has no installer list.")
-    name = f"GooPadCompanion-Setup-{version}.exe"
-    matches = [asset for asset in assets if isinstance(asset, dict) and asset.get("name") == name]
-    if len(matches) != 1:
-        raise ValueError("The latest release does not have a Companion installer.")
+    # Companion is versioned independently of firmware: the installer's own
+    # name carries its version, and a firmware-only release has no installer.
+    matches = [asset for asset in assets if isinstance(asset, dict) and
+               isinstance(asset.get("name"), str) and INSTALLER_PATTERN.fullmatch(asset["name"])]
+    if len(matches) > 1:
+        raise ValueError("The latest release has more than one Companion installer.")
+    if not matches:
+        return None
     asset = matches[0]
+    name = asset["name"]
+    version = INSTALLER_PATTERN.fullmatch(name).group(1)
+    if version_parts(version) <= version_parts(VERSION):
+        return None
     size, digest = asset.get("size"), asset.get("digest")
     if (type(size) is not int or not 0 < size <= MAX_INSTALLER or not isinstance(digest, str)
             or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest)):

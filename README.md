@@ -624,7 +624,10 @@ menu, then check for updates, or run the latest installer directly.
 Do not delete the GooPad settings folder to repair this error.
 
 Installer updates require a published `GooPadCompanion-Setup-<version>.exe`
-release asset with GitHub's SHA-256 metadata. Older releases, including 0.7.0,
+release asset with GitHub's SHA-256 metadata. From 0.7.23, Companion has its
+own version: it reads the version from the installer name on the latest
+release, so firmware-only releases, or releases that re-attach the same
+installer, do not prompt for a Companion update. Older releases, including 0.7.0,
 may not contain it. The installer is not code-signed; Windows may show a
 SmartScreen warning. The release digest detects a bad download but is not an
 independent publisher signature. Only install releases you trust.

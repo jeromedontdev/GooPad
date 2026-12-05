@@ -123,9 +123,17 @@ licenses, release assets and signing/security expectations before distribution.
 Companion ZIP and the per-user Inno Setup installer; see the README for its
 requirements and bundled notices. Install Inno Setup and pass
 `-InnoCompiler <path-to-ISCC.exe>` if `ISCC.exe` is not on PATH. The installer
-and executable use `VERSION` from `companion/companion_update.py`; increment it
-for a release and publish `GooPadCompanion-Setup-<version>.exe` with matching
-stable release tag and GitHub SHA-256 metadata. Release the matching firmware
+and executable use `VERSION` from `companion/companion_update.py`. Increment it
+only when Companion code, dependencies or packaging change; firmware releases
+do not require a Companion version change. The updater takes the version from
+the single `GooPadCompanion-Setup-<version>.exe` asset on the latest stable
+release, not the tag, and treats a release without one as "no update".
+Companion 0.7.20 and older still require an installer named for the release
+tag, so 0.7.23 was published with matching numbers as the transition release.
+Re-attach the current, unchanged Companion installer and ZIP (same bytes and
+name) to each firmware release so the editor's
+`releases/latest/download/GooPadCompanion-Windows.zip` link keeps working;
+never rebuild them under an existing version. Release the matching firmware
 asset too: firmware update checks expect it on the latest GooPad release.
 The installer is not code-signed, and release digests are not signatures.
 Use a fresh Companion output directory. Packaging uses PyInstaller `--onedir`

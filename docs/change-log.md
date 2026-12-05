@@ -2287,3 +2287,19 @@ not a complete historical changelog.
   0 reboots; internal free minimum 38,019 bytes, largest block 16,384 bytes,
   PSRAM minimum 2,870,468 bytes; configuration unchanged. Public release held
   pending physical validation and a matching Companion installer.
+
+## 2026-12-04 - Companion versioning independent of firmware releases
+
+- **Request:** publish a full release and stop bumping Companion for firmware
+  releases. Confirmed: since 0.7.18 the only Companion source change was the
+  `VERSION` line, because the updater required an installer named for the tag.
+- **Changes (Companion 0.7.23):** `check_for_update` takes the version from
+  the single `GooPadCompanion-Setup-<version>.exe` asset on the latest release
+  (tag still validated for the download path); no installer or an installer
+  that is not newer means no update; more than one installer is an error.
+  Firmware is unchanged (firmware 0.7.23 built from `653e073`). README and
+  development guide describe re-attaching the unchanged installer and ZIP to
+  later firmware releases (the editor links to the latest ZIP). Companion 0.7.20
+  and older still need a tag-matching installer, so 0.7.23 is the transition.
+- **Validation:** Companion unit tests 48/48 passed (new test covers
+  firmware-only, unchanged-installer, newer-installer and duplicate cases).

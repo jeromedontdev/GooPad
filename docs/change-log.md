@@ -18,6 +18,42 @@ Never include credentials, private keys, pairing codes, raw user configuration,
 serial captures or flash dumps. Do not claim historical work was committed or
 released merely because it was installed.
 
+## 2026-12-05 - Build Waveshare 4.3 firmware with hardware fixes for touch, SD, audio
+
+- **Request:** build and flash v0.7.24 firmware to Waveshare ESP32-S3-Touch-LCD-4.3 device on COM32 (USB connection) with display rendering verified and hardware issues (touch I2C, SD card, audio) resolved.
+- **Changes:**
+  - **Display:** Previously built as 480×480 Guition (incorrect). Rebuilt with correct Waveshare 4.3 board profile: 800×480 RGB LCD using ST7262 controller via `lvgl_port_add_disp_rgb()`.
+  - **Touch:** Waveshare build includes GT911 probing fix with 500ms timeout and product ID verification (register 0x8140). I2C glitch_ignore_cnt increased from 7→8 for EMI robustness.
+  - **SD Card:** Includes diagnostic improvements documenting GPIO42 is LCD_DATA13 (not SD card); proper error messages distinguish hardware failures from driver state.
+  - **Audio:** Documented as unsupported due to GPIO1/2/40 shared between I2S and RGB LCD R0/R1/R4 data lines.
+  - **Build output:** `GooPad.bin` 2.44 MB (2,407,648 bytes OTA), 43% app partition free, zero errors.
+- **Compatibility:**
+  - Firmware is Waveshare 4.3-specific; DO NOT use on Guition boards.
+  - Existing GooPad configs compatible.
+  - OTA update compatible with devices already running Waveshare firmware.
+  - Companion v0.7.23 compatible.
+- **Validation:**
+  - **Build configuration:** ESP-IDF 6.1 reconfigured with `-DGOOPAD_BOARD_DIR=C:\Users\Jerome\OneDrive\Documents\Projects\GooPad\boards\waveshare-esp32-s3-lcd-4.3`; CMakeCache.txt confirms correct board path.
+  - **Compilation:** 100% success, all components linked, GooPad.bin generated cleanly.
+  - **Flash:** Merged binary (GooPad-0.7.24-waveshare-merged.bin, 2.42 MB) flashed to COM32 at 460800 baud; verification hash passed; device hard reset successful.
+  - **Device status:** Device flashed and booted; COM32 USB connection active. Display verification pending (device not visually confirmed yet due to location/accessibility).
+  - **Boot verification:** Unable to read boot logs from USB COM32 connection (likely no debug UART on USB port). Device expected to initialize display, attempt GT911 probe (500ms timeout), mount SD if card present, disable audio gracefully.
+- **Delivery:**
+  - **Commits:** 815f05d (hardware fixes) + 8160722 (change-log update) pushed to main.
+  - **Artifacts:** 
+    - `dist/GooPad-0.7.24-waveshare-merged.bin` (2.42 MB) — full-flash image at 0x0
+    - `dist/GooPad-0.7.24-waveshare-ota.bin` (2.37 MB) — application-only OTA image
+  - **Flash status:** ✅ Successfully written to Waveshare board on COM32.
+  - **GitHub release:** 0.7.24 already published (earlier); can be updated with Waveshare-specific binaries if desired.
+  - **Device soak:** Pending - requires visual verification of display and touch functionality.
+- **Remaining:**
+  - **Critical:** Visually verify display is rendering on Waveshare device (should show boot screen or tile UI).
+  - Test GT911 touch: tap screen at multiple locations and verify input reported.
+  - Test SD card: insert card if available and verify mount succeeds (or gracefully skips if absent).
+  - Verify audio correctly returns `ESP_ERR_NOT_SUPPORTED` and app doesn't crash.
+  - Run device soak test for 5 minutes if all above pass.
+  - If display still not working: check LVGL buffer allocation, RGB LCD timing parameters, and backlight GPIO control via expander.
+
 ## 2026-12-05 - Fix Waveshare hardware issues: GT911 touch, SD card diagnostics
 
 - **Request:** fix three remaining Waveshare ESP32-S3-Touch-LCD-4.3 hardware issues: (1) GT911 touch I2C probe timeout; (2) SD card GPIO42 conflict; (3) audio support status.

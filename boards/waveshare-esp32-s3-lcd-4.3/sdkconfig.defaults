@@ -11,8 +11,9 @@ CONFIG_SPIRAM_MALLOC_MODE_ALLOC=y
 CONFIG_LCD_RGB_ISR_IRAM_SAFE=y
 CONFIG_LCD_RGB_PSRAM_MODE_SAFE=y
 
-# Console: Use DEFAULT configuration (should be USB JTAG for this board naturally)
-# Do NOT explicitly configure - let IDF use defaults
+# Console: MUST use USB SERIAL JTAG (GPIO1/3 are LCD data lines, not available for UART)
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+# CONFIG_ESP_CONSOLE_UART_DEFAULT is not set
 
 # Task stack size 
 CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=4096

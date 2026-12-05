@@ -2242,3 +2242,39 @@ not a complete historical changelog.
   path from the page padding (`goopad_ui.c`, `goopad_diagnostics.c`). Clock
   waits now read "Waiting for clock sync" and switch to "Updating..." as soon as
   Wi-Fi and time are ready. No configuration format change; downgrade-safe.
+
+- **0.7.22 delivery:** production build passed (2,434,544 bytes, 42% app slot
+  free). Committed and pushed `0e635a0`; installed app-only over pinned HTTPS
+  OTA (active 0.7.22, recovery 0.7.21; configuration, primary NVS and HomeKit
+  transitions verified; editor matches source). About 720 virtual swipes
+  (40 at 800 ms, 200 at 100 ms, during the post-reset startup burst, and
+  periodic 20-swipe bursts) produced no panic, abort or watchdog output. The
+  10-minute read-only soak passed: 41 samples, 0 errors, 0 reboots, one known
+  PC admission warning; internal free minimum 36,055 bytes, largest internal
+  block 14,848 bytes. The original physical-touch crash was not reproduced; its
+  root cause remains unproven. Public release still held.
+- **Reset observation:** during a later serial capture the CH340 on COM9 dropped
+  off USB ("Access is denied") and GooPad returned with reset reason POWERON
+  and a cleared RTC ring, with no panic text before the log ended. A USB power
+  or cable dropout is the leading hypothesis, not proven. Note that an RTS
+  serial reset also reports POWERON; opening and closing COM9 with DTR/RTS low
+  was verified not to reset.
+
+## 2026-12-04 - Startup could strand the boot spinner
+
+- **Finding:** after that reset, GooPad served HTTPS and serial commands and
+  flushed frames, but stayed on the "Starting..." boot screen (serial `page`
+  reported `page=-1 pages=0` at 96 and 116 s uptime). The boot log was not
+  captured, and a later RTS reset booted normally (font verification about
+  12 s, grid at about 14 s). In `goopad_ui_init`, an LVGL lock wait over 1 s
+  during font verification or before the first grid, or a PSRAM config-buffer
+  allocation failure, logged an error and returned before the UI refresh timer
+  was created, which leaves exactly this state. Which path fired is unproven.
+- **Changes (0.7.23):** startup now keeps waiting for the LVGL lock and retries
+  the PSRAM buffers instead of abandoning the UI, and records diagnostic event 8
+  (UI startup delay: stage 1 font-check lock, 2 grid lock, 3 PSRAM retry, 4 font
+  verification of 30 s or more, with seconds in detail) so a recurrence can be
+  identified. `docs/api.md` documents event 8. No configuration format change;
+  downgrade-safe.
+- **Validation:** production `reconfigure build` passed (0x252670 bytes, 42%
+  app slot free; only pre-existing deprecation warnings).

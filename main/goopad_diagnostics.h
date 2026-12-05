@@ -11,6 +11,7 @@ typedef enum {
     DIAG_WIFI_DISCONNECTED,
     DIAG_MACRO_LATENCY,
     DIAG_PC_TEST_LATENCY,
+    DIAG_UI_STARTUP_DELAY,
 } goopad_diag_event_t;
 
 void goopad_diag_init(void);

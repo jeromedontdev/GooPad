@@ -9,6 +9,7 @@
 #include "goopad_glass.h"
 #include "goopad_gradient.h"
 #include "goopad_icon_gradient.h"
+#include "goopad_diagnostics.h"
 #include "src/misc/cache/instance/lv_image_cache.h"
 #include "src/misc/lv_text_private.h"
 
@@ -2706,6 +2707,16 @@ void goopad_ui_boot(lv_display_t *disp)
     ESP_LOGI(TAG, "Boot loading screen ready");
 }
 
+/* Startup must not give up on a transiently busy LVGL lock or heap: returning
+ * early would leave the boot spinner up forever while networking still runs. */
+static void startup_lock(int stage)
+{
+    for (unsigned waited = 1; !ui_lock(1000); waited++) {
+        ESP_LOGW(TAG, "LVGL lock busy during startup stage %d (%us)", stage, waited);
+        if (waited == 1) goopad_diag_record(DIAG_UI_STARTUP_DELAY, stage, 0);
+    }
+}
+
 void goopad_ui_init(lv_display_t *disp)
 {
     unsigned checked_fonts = 0;
@@ -2713,12 +2724,10 @@ void goopad_ui_init(lv_display_t *disp)
     static const uint32_t characters[] = {0x00c6, 0x00e6, 0x00df, 0x0152, 0x0141,
                                          0x1ebf, 0x03a9, 0x0416, 0x20ac, 0x2014,
                                          0x4e2d, 0x3042, 0x30ab, 0xd55c, 0x1f600, 0xfe8d, 0x05d0};
+    int64_t verify_start = esp_timer_get_time();
     for (unsigned family = 0; family < 16; family++) {
         for (unsigned variant = 0; variant < goopad_font_variants(family); variant++) {
-            if (!ui_lock(1000)) {
-                ESP_LOGE(TAG, "LVGL lock timeout during font verification");
-                return;
-            }
+            startup_lock(1);
             unsigned size;
             const lv_font_t *font = goopad_font_variant(family, variant, &size);
             lv_font_glyph_dsc_t glyph;
@@ -2733,17 +2742,20 @@ void goopad_ui_init(lv_display_t *disp)
     }
     if (unicode) ESP_LOGI(TAG, "Extended Unicode verified in %u font variants", checked_fonts);
     else ESP_LOGE(TAG, "Extended Unicode glyph missing from a font variant");
-    if (!ui_lock(1000)) {
-        ESP_LOGE(TAG, "LVGL lock timeout");
-        return;
+    int verify_seconds = (int)((esp_timer_get_time() - verify_start) / 1000000);
+    if (verify_seconds >= 30) {
+        ESP_LOGW(TAG, "font verification took %ds", verify_seconds);
+        goopad_diag_record(DIAG_UI_STARTUP_DELAY, 4, verify_seconds);
     }
-    s_config_buffer = heap_caps_malloc(12001, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    s_rendered_config = heap_caps_malloc(12001, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    if (!s_config_buffer || !s_rendered_config) {
-        ESP_LOGE(TAG, "could not allocate config buffers in PSRAM");
-        ui_unlock();
-        return;
+    for (unsigned attempt = 1;; attempt++) {
+        if (!s_config_buffer) s_config_buffer = heap_caps_malloc(12001, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        if (!s_rendered_config) s_rendered_config = heap_caps_malloc(12001, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        if (s_config_buffer && s_rendered_config) break;
+        ESP_LOGE(TAG, "could not allocate config buffers in PSRAM; retrying");
+        if (attempt == 1) goopad_diag_record(DIAG_UI_STARTUP_DELAY, 3, ESP_ERR_NO_MEM);
+        vTaskDelay(pdMS_TO_TICKS(1000));
     }
+    startup_lock(2);
     s_screen = lv_display_get_screen_active(disp);
     if (goopad_wifi_connected()) {
         build_grid_screen();

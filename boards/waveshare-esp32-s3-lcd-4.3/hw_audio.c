@@ -1,6 +1,12 @@
 /**
  * @file hw_audio.c
- * @brief Audio stub (not supported on this board)
+ * @brief Audio not supported on Waveshare board (GPIO1/2/40 allocated to RGB LCD)
+ *
+ * On this board, the GPIO pins GPIO1 (BCLK), GPIO2 (LRCLK), and GPIO40 (DOUT)
+ * are shared between the I2S audio interface and the RGB LCD data lines R0/R1/R4.
+ * Since the board uses a 16-bit RGB LCD that requires these pins for video output,
+ * audio support cannot be enabled without disabling the display. The LCD takes
+ * priority and audio remains unsupported.
  */
 
 #include "board.h"
@@ -11,7 +17,7 @@ static const char *TAG = "hw_audio";
 
 esp_err_t hw_audio_init(void)
 {
-    ESP_LOGW(TAG, "audio not supported on this board");
+    ESP_LOGW(TAG, "audio not supported (GPIO1/2/40 allocated to RGB LCD)");
     return ESP_ERR_NOT_SUPPORTED;
 }
 

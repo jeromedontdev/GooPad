@@ -53,9 +53,9 @@
 /* CH422G I/O expander at I2C 0x20 for LCD/touch reset and backlight */
 #define BSP_EXPANDER_I2C_ADDR 0x20
 
-/* Audio: not supported on this board */
-#define BSP_AUDIO_MAX_PCT 0
-#define BSP_I2S_SAMPLE_RATE 22050
+/* Audio: not supported (GPIO1/2/40 allocated to RGB LCD data lines R0/R1/R4) */
+#define BSP_AUDIO_MAX_PCT      0
+#define BSP_I2S_SAMPLE_RATE    22050
 
 /* SD card mount point */
 #define BSP_SD_MOUNT_POINT "/sdcard"

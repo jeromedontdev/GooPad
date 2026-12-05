@@ -26,14 +26,20 @@ static i2c_master_bus_handle_t s_i2c_bus;
 
 static esp_err_t i2c_init(void)
 {
+    /* I2C configuration for GT911 touch and CH422G expander.
+     * Increased glitch_ignore_cnt (8) for better EMI robustness, as GT911
+     * can have issues with probe timeouts on noisy boards. Extended timeout
+     * in touch probing handles controllers in sleep mode. */
     i2c_master_bus_config_t i2c_mst_config = {
         .clk_source = I2C_CLK_SRC_DEFAULT,
         .i2c_port = I2C_NUM_0,
         .scl_io_num = BSP_I2C_SCL_GPIO,
         .sda_io_num = BSP_I2C_SDA_GPIO,
-        .glitch_ignore_cnt = 7,
+        .glitch_ignore_cnt = 8,  /* Increased from 7 for better EMI robustness */
         .flags = {.enable_internal_pullup = true},
     };
+    ESP_LOGI(TAG, "I2C initialized on SDA=%d SCL=%d, glitch_ignore_cnt=%d",
+             BSP_I2C_SDA_GPIO, BSP_I2C_SCL_GPIO, 8);
     return i2c_new_master_bus(&i2c_mst_config, &s_i2c_bus);
 }
 
@@ -171,7 +177,11 @@ static esp_err_t backlight_init(void)
 
 static esp_err_t sdcard_init(void)
 {
-    /* Attempt SDSPI mount on SPI2 */
+    /* SD card via SDSPI on SPI2_HOST
+     * Pin usage: GPIO12 (CS), GPIO47 (MOSI), GPIO41 (MISO), GPIO48 (SCLK)
+     * Note: GPIO42 is LCD_DATA13 and NOT used by SD card. If GPIO42 conflict
+     * is reported, it's likely from PSRAM or USB that may need reconfiguration. */
+    
     esp_vfs_fat_sdmmc_mount_config_t mount_config = {
         .format_if_mount_failed = false,
         .max_files = 10,
@@ -185,19 +195,32 @@ static esp_err_t sdcard_init(void)
     slot_cfg.gpio_cs = GPIO_NUM_12;
     slot_cfg.host_id = SPI2_HOST;
 
+    ESP_LOGI(TAG, "attempting SD card mount on SPI2: CS=GPIO12, MOSI=GPIO47, MISO=GPIO41, SCLK=GPIO48");
+    
     sdmmc_card_t *card = NULL;
     esp_err_t err = esp_vfs_fat_sdspi_mount(
         BSP_SD_MOUNT_POINT, &host, &slot_cfg, &mount_config, &card);
 
     if (err == ESP_OK && card) {
-        ESP_LOGI(TAG, "SD card mounted: %s, %llu MB",
+        ESP_LOGI(TAG, "SD card mounted: %s (%llu MB)",
                  card->cid.name,
                  (unsigned long long)((uint64_t)card->csd.capacity * card->csd.sector_size / (1024 * 1024)));
+        g_app.sd.mounted = true;
+        strlcpy(g_app.sd.card_name, (const char *)card->cid.name, sizeof(g_app.sd.card_name));
+        g_app.sd.capacity_bytes = (uint64_t)card->csd.capacity * card->csd.sector_size;
         return ESP_OK;
     }
 
-    ESP_LOGW(TAG, "SD card not available: %s", esp_err_to_name(err));
-    return ESP_OK;  /* Not fatal */
+    /* SD card is optional; log warning but don't fail board initialization */
+    ESP_LOGW(TAG, "SD card mount failed: %s", esp_err_to_name(err));
+    if (err == ESP_ERR_INVALID_RESPONSE || err == ESP_ERR_TIMEOUT) {
+        ESP_LOGW(TAG, "  (likely hardware issue: no card inserted, loose contact, or voltage problem)");
+    } else if (err == ESP_ERR_INVALID_STATE) {
+        ESP_LOGW(TAG, "  (GPIO/SPI conflict or driver state issue)");
+    }
+    
+    g_app.sd.mounted = false;
+    return ESP_OK;  /* Not fatal - backup just won't be available */
 }
 
 esp_err_t board_init(void)

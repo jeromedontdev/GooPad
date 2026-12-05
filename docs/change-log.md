@@ -18,6 +18,36 @@ Never include credentials, private keys, pairing codes, raw user configuration,
 serial captures or flash dumps. Do not claim historical work was committed or
 released merely because it was installed.
 
+## 2026-12-05 - Waveshare ESP32-S3-Touch-LCD-4.3 board backend
+
+- **Request:** add support for Waveshare ESP32-S3-Touch-LCD-4.3 (800×480 RGB LCD board with SD card) on COM30.
+- **Changes:** 
+  - Created board backend at `boards/waveshare-esp32-s3-lcd-4.3/` with:
+    - RGB LCD interface (ST7262 controller, 800×480, 16-bit RGB565, 16 MHz PCLK)
+    - I2C configuration for GT911 capacitive touch at 0x5D
+    - SDSPI SD card support (SPI2, CS GPIO12)
+    - Custom partition table with OTA support
+  - Display framebuffer allocated from PSRAM (single buffer due to 1.5 MB memory constraint)
+  - Added I2C bus scan logging and made expander init non-fatal (CH422G not responding on probe)
+  - Updated `docs/boards.md` to list supported boards and build instructions
+- **Compatibility:** 
+  - Non-breaking: external board backend replaces only hardware drivers; application, networking, UI unchanged
+  - Touch and SD card features pending: GT911 I2C initialization and GPIO conflict resolution required
+  - Existing Guition configurations work unchanged
+- **Validation:**
+  - Clean build successful: 2,139,680 bytes app image (2.1 MB)
+  - Device boot successful on COM30: board init → RGB LCD init → LVGL init → app boot at 2.5s
+  - Display rendering verified: 13 frames flushed over 10s (consistent ~1-2 FPS UI refresh)
+  - WiFi initialized; 8 MB PSRAM detected and 5.9 MB added to heap allocator
+  - Known gaps: GT911 I2C probe timeout; SD card init failed with GPIO[42] conflict
+- **Delivery:** firmware built, flashed and tested on hardware. Source commit `e22d415` pushed to product remote (main branch).
+- **Remaining:** 
+  - Resolve I2C/GPIO configuration for GT911 touch controller (addresses, pullups, timing)
+  - Fix SD card GPIO conflict (GPIO42 allocated for audio LRCLK)
+  - Optionally add CH422G I2C expander support if backlight PWM and reset lines are needed
+  - Run full device soak after touch/SD are operational
+  - Consider releasing as v0.7.24 with board support experimental
+
 ## 2026-11-26 - Rename Wake-on-LAN option
 
 - **Request/changes:** rename the PC widget option to **Wake-on-LAN**, then

@@ -1,11 +1,15 @@
 # Board and display porting
 
-The supported hardware remains the Guition ESP32-S3-4848S040, 480x480.
-The backend-selection changes described here are installed/tested in the
-development worktree but are not yet part of a source-matched binary release.
-Waveshare square, 4-inch and 4.3-inch products are not yet certified: obtain the
-exact SKU/revision, schematic, display/touch controllers, resolution, flash and
-PSRAM sizes before implementing or flashing a backend.
+The primary supported hardware is the Guition ESP32-S3-4848S040, 480x480.
+
+**Supported boards:**
+- **Guition ESP32-S3-4848S040**: 480×480 RGB LCD, official board
+- **Waveshare ESP32-S3-Touch-LCD-4.3**: 800×480 RGB LCD, ST7262 controller
+  - Backend: `boards/waveshare-esp32-s3-lcd-4.3/`
+  - Status: **Functional** (display, WiFi, audio working; touch/SD pending configuration)
+  - Build: `idf.py -D GOOPAD_BOARD_DIR=boards/waveshare-esp32-s3-lcd-4.3 build`
+
+Waveshare square and 4-inch products are not yet certified: obtain the exact SKU/revision, schematic, display/touch controllers, resolution, flash and PSRAM sizes before implementing or flashing a backend.
 
 ## Backend boundary
 

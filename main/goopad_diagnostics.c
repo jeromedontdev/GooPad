@@ -96,7 +96,7 @@ static int serial_read(char *ch)
 static void serial_task(void *arg)
 {
     (void)arg;
-    char command[24];
+    char command[40];
     size_t length = 0;
     bool overflow = false;
     while (true) {
@@ -125,7 +125,25 @@ static void serial_task(void *arg)
                 cJSON_free(json);
             } else printf("GOOPAD_DIAG unavailable\n");
         } else if (!overflow && !strcmp(command, "help")) {
-            printf("GOOPAD_COMMANDS help status diag test pc [post] run <1-32>\n");
+            printf("GOOPAD_COMMANDS help status diag test pc [post] run <1-32> page "
+                   "swipe <next|prev|auto> [count 1-1000] [gap_ms 100-60000] swipe stop\n");
+        } else if (!overflow && !strcmp(command, "page")) {
+            int page = -1, count = 0;
+            bool scrolling = false;
+            esp_err_t result = goopad_ui_page_status(&page, &count, &scrolling);
+            printf("GOOPAD_PAGE result=%d page=%d pages=%d scrolling=%d visible=0x%08lx uptime=%lld\n",
+                   (int)result, page, count, scrolling, (unsigned long)goopad_live_visible(),
+                   (long long)(esp_timer_get_time() / 1000000));
+        } else if (!overflow && !strcmp(command, "swipe stop")) {
+            printf("GOOPAD_SWIPE stop result=%d\n", (int)goopad_ui_test_swipe_stop());
+        } else if (!overflow && !strncmp(command, "swipe ", 6)) {
+            char direction[8];
+            unsigned count = 1, gap = 1500;
+            int fields = sscanf(command + 6, "%7s %u %u", direction, &count, &gap);
+            int value = !strcmp(direction, "next") ? 1 : !strcmp(direction, "prev") ? -1 :
+                        !strcmp(direction, "auto") ? 0 : 2;
+            esp_err_t result = fields >= 1 && value != 2 ? goopad_ui_test_swipe(value, count, gap) : ESP_ERR_INVALID_ARG;
+            printf("GOOPAD_SWIPE start result=%d count=%u gap_ms=%u\n", (int)result, count, gap);
         } else if (!overflow && (!strcmp(command, "test pc") || !strcmp(command, "test pc post"))) {
             printf("GOOPAD_PC_TEST result=%d\n", (int)goopad_diag_test_pc(!strcmp(command, "test pc post")));
         } else if (!overflow && !strncmp(command, "run ", 4)) {

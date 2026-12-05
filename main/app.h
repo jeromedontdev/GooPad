@@ -151,6 +151,10 @@ void ui_refresh(void);
 void goopad_ui_boot(lv_display_t *disp);
 void goopad_ui_init(lv_display_t *disp);
 void goopad_ui_capture_frame(const uint8_t *frame, const lv_area_t *area, bool last);
+/* Serial test hooks: direction 1 = next, -1 = previous, 0 = ping-pong. */
+esp_err_t goopad_ui_test_swipe(int direction, unsigned count, unsigned gap_ms);
+esp_err_t goopad_ui_test_swipe_stop(void);
+esp_err_t goopad_ui_page_status(int *page, int *count, bool *scrolling);
 void goopad_init(void);
 void goopad_wifi_join(const char *ssid, const char *password);
 bool goopad_wifi_connected(void);

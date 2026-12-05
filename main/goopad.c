@@ -3428,7 +3428,11 @@ static void live_widget_task(void *arg)
             bool good = false;
             for (unsigned source = 0; source < sources; source++) good |= refresh[i].good[source];
             if (!good && waiting_for_ready[i] && connected && !time_ready)
-                set_live_waiting(i, "Waiting for time");
+                set_live_waiting(i, "Waiting for clock sync");
+            /* Every waiting tile becomes due together once Wi-Fi and time are
+             * ready; replace the stale prerequisite text before its turn. */
+            if (!good && waiting_for_ready[i] && connected && time_ready)
+                set_live_waiting(i, "Updating...");
             goopad_network_resume_waiting(connected && time_ready, &waiting_for_ready[i], &next[i]);
             if (waiting_for_ready[i]) pending_ready = true;
             unsigned source = sources;
@@ -3457,7 +3461,7 @@ static void live_widget_task(void *arg)
                 continue;
             }
             if (time(NULL) < 1577836800) {
-                if (!good) set_live_waiting(i, "Waiting for time");
+                if (!good) set_live_waiting(i, "Waiting for clock sync");
                 waiting_for_ready[i] = pending_ready = true;
                 next[i] = now + 10;
                 continue;
@@ -3948,8 +3952,8 @@ static void monitor_task(void *arg)
             connection_needed = paired && s_connected;
             strlcpy(text, paired ? "PC unavailable" : "Pair HTTPS Companion", sizeof(text));
             if (s_connected && paired && !time_ready) {
-                strlcpy(text, "Waiting for time", sizeof(text));
-                if (!have_media) strlcpy(media_text, "Waiting for time", MEDIA_TEXT_BYTES);
+                strlcpy(text, "Waiting for clock sync", sizeof(text));
+                if (!have_media) strlcpy(media_text, "Waiting for clock sync", MEDIA_TEXT_BYTES);
             }
             if (due && s_connected && paired && time_ready && visible_media) {
                 portENTER_CRITICAL(&s_action_lock);

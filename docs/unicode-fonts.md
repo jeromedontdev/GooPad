@@ -196,7 +196,7 @@ The monitor's total request budget is 8 seconds, not the 1.5-second media
 budget that repeatedly cancelled observed 2-4-second fresh handshakes.
 Socket waits remain short and manual preemption checks remain enabled.
 Before the device clock is valid, PC/media widgets explicitly show
-"Waiting for time" and do not attempt certificate verification with an
+"Waiting for clock sync" and do not attempt certificate verification with an
 unsynchronized clock. Failures log numeric TLS flags and elapsed time,
 without pairing credentials or media text.
 

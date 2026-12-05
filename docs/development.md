@@ -497,7 +497,14 @@ a disposable pairing. Never assume a config backup restores HomeKit keys.
   The About page's diagnostic download is separately constructed from an
   allowlist of numeric fields; use it instead of forwarding raw serial output.
   USB serial commands at 115200 baud are `help`, `status`, `diag`,
-  `test pc [post]`, and `run <1-32>`; `run` performs the real saved action. `test pc`
+  `test pc [post]`, `run <1-32>`, `page`, `swipe <next|prev|auto> [count]
+  [gap_ms]` and `swipe stop`; `run` performs the real saved action. `page`
+  prints the settled page, page count, swipe state and live-widget visibility
+  mask. `swipe` drives a virtual LVGL pointer through the same drag/snap path as
+  a finger (starting in the page padding, never on a tile), up to 1000 swipes
+  with 100-60000 ms between them (default 1 and 1500 ms); `auto` ping-pongs
+  between the first and last page. Use it to reproduce page-switch faults while
+  capturing the serial panic output. `test pc`
   queues a read-only `/status` request to the paired PC monitor through the
   same worker as a macro; the `post` variant sends `{}` to that read-only path
   and normally receives HTTP 404. Event 7 records its result and latency without

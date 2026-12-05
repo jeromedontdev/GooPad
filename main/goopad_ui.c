@@ -2571,6 +2571,113 @@ static void render_diag_cb(lv_timer_t *timer)
 }
 #endif
 
+/* Serial swipe tests drive a virtual pointer, so drag, snap and scroll
+ * events follow the same LVGL path as a finger. They start in the 10 px page
+ * padding to avoid pressing or long-pressing a tile. */
+static lv_indev_t *s_test_indev;
+static lv_timer_t *s_test_timer;
+static lv_point_t s_test_point;
+static lv_indev_state_t s_test_state = LV_INDEV_STATE_RELEASED;
+static int s_test_direction, s_test_active_direction = 1;
+static unsigned s_test_remaining, s_test_step, s_test_gap_steps, s_test_done;
+
+static void test_indev_read(lv_indev_t *indev, lv_indev_data_t *data)
+{
+    (void)indev;
+    data->point = s_test_point;
+    data->state = s_test_state;
+}
+
+static void test_swipe_finish(const char *outcome)
+{
+    if (s_test_state == LV_INDEV_STATE_PRESSED) {
+        s_test_state = LV_INDEV_STATE_RELEASED;
+        lv_indev_read(s_test_indev);
+    }
+    if (s_test_timer) lv_timer_delete(s_test_timer);
+    s_test_timer = NULL;
+    int page = s_pages && s_page_width > 0 ? (lv_obj_get_scroll_x(s_pages) + s_page_width / 2) / s_page_width : -1;
+    printf("GOOPAD_SWIPE %s swipes=%u page=%d pages=%d\n", outcome, s_test_done, page, s_page_count);
+}
+
+static void test_swipe_cb(lv_timer_t *timer)
+{
+    (void)timer;
+    if (!s_pages || !s_grid_shown || s_info_overlay || s_page_count < 2) {
+        test_swipe_finish("stopped");
+        return;
+    }
+    unsigned step = s_test_step++;
+    if (step == 0) {
+        int page = (lv_obj_get_scroll_x(s_pages) + s_page_width / 2) / s_page_width;
+        if (s_test_direction) s_test_active_direction = s_test_direction;
+        else if (page >= s_page_count - 1) s_test_active_direction = -1;
+        else if (page <= 0) s_test_active_direction = 1;
+        s_test_point = (lv_point_t){s_test_active_direction > 0 ? s_page_width - 60 : 60, s_page_top + 5};
+        s_test_state = LV_INDEV_STATE_PRESSED;
+        lv_indev_read(s_test_indev);
+    } else if (step <= 8) {
+        s_test_point.x -= s_test_active_direction * 45;
+        lv_indev_read(s_test_indev);
+    } else if (step == 9) {
+        s_test_state = LV_INDEV_STATE_RELEASED;
+        lv_indev_read(s_test_indev);
+        s_test_done++;
+    } else if (step >= 9 + s_test_gap_steps) {
+        if (--s_test_remaining == 0) test_swipe_finish("done");
+        else s_test_step = 0;
+    }
+}
+
+esp_err_t goopad_ui_test_swipe(int direction, unsigned count, unsigned gap_ms)
+{
+    if (direction < -1 || direction > 1 || count < 1 || count > 1000 || gap_ms < 100 || gap_ms > 60000)
+        return ESP_ERR_INVALID_ARG;
+    if (!ui_lock(1000)) return ESP_ERR_TIMEOUT;
+    esp_err_t result = ESP_OK;
+    if (!s_pages || !s_grid_shown || s_info_overlay || s_page_count < 2) result = ESP_ERR_INVALID_STATE;
+    else if (s_test_timer) result = ESP_ERR_INVALID_STATE;
+    if (result == ESP_OK && !s_test_indev) {
+        s_test_indev = lv_indev_create();
+        if (!s_test_indev) result = ESP_ERR_NO_MEM;
+        else {
+            lv_indev_set_type(s_test_indev, LV_INDEV_TYPE_POINTER);
+            lv_indev_set_display(s_test_indev, lv_obj_get_display(s_pages));
+            lv_indev_set_read_cb(s_test_indev, test_indev_read);
+            lv_timer_pause(lv_indev_get_read_timer(s_test_indev));
+        }
+    }
+    if (result == ESP_OK) {
+        s_test_direction = direction;
+        s_test_remaining = count;
+        s_test_step = s_test_done = 0;
+        s_test_gap_steps = (gap_ms + 49) / 50;
+        s_test_timer = lv_timer_create(test_swipe_cb, 50, NULL);
+        if (!s_test_timer) result = ESP_ERR_NO_MEM;
+    }
+    ui_unlock();
+    return result;
+}
+
+esp_err_t goopad_ui_test_swipe_stop(void)
+{
+    if (!ui_lock(1000)) return ESP_ERR_TIMEOUT;
+    bool running = s_test_timer != NULL;
+    if (running) test_swipe_finish("stopped");
+    ui_unlock();
+    return running ? ESP_OK : ESP_ERR_INVALID_STATE;
+}
+
+esp_err_t goopad_ui_page_status(int *page, int *count, bool *scrolling)
+{
+    if (!ui_lock(1000)) return ESP_ERR_TIMEOUT;
+    *page = s_pages && s_page_width > 0 ? (lv_obj_get_scroll_x(s_pages) + s_page_width / 2) / s_page_width : -1;
+    *count = s_grid_shown ? s_page_count : 0;
+    *scrolling = s_page_scrolling;
+    ui_unlock();
+    return ESP_OK;
+}
+
 void goopad_ui_boot(lv_display_t *disp)
 {
     if (!ui_lock(1000)) {

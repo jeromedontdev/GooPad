@@ -2225,3 +2225,20 @@ not a complete historical changelog.
   source/version is unchanged; no installer rebuild/install is claimed.
   Delivery documentation is committed/pushed separately from the installed
   source commit; no new public tag or release assets are published.
+
+## 2026-12-04 - Page-switch crash investigation tooling and clock-wait text
+
+- **Request:** after 0.7.21, a physical page switch crashed GooPad and it
+  restarted several times before recovering; afterwards every waiting data
+  tile showed "Waiting for time". Add serial commands to swipe pages for testing.
+- **Findings:** the device recovered on validated 0.7.21 (no rollback). The
+  original panic output was not captured: core dumps are disabled, and the
+  RTC diagnostic ring was replaced by a later esptool chip reset. "Waiting for
+  time" was literal: TLS tiles wait for SNTP after restart, but the worker
+  fetches one tile per pass, so tiles kept the stale prerequisite text after the
+  clock became valid until their turn.
+- **Changes (0.7.22):** serial `page`, `swipe <next|prev|auto> [count] [gap_ms]`
+  and `swipe stop` drive a virtual LVGL pointer through the finger drag/snap
+  path from the page padding (`goopad_ui.c`, `goopad_diagnostics.c`). Clock
+  waits now read "Waiting for clock sync" and switch to "Updating..." as soon as
+  Wi-Fi and time are ready. No configuration format change; downgrade-safe.

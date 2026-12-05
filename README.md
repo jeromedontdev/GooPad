@@ -393,7 +393,9 @@ recorded without raw responses; Finnhub authentication uses a header and does no
 follow redirects. Keys are stored in device configuration and backups; protect
 both. Live widgets use verified HTTPS and retain the last successful reading
 on errors, provider limits or stale connections. Before the first success they
-show **Waiting for data**. Readings are cached in RAM, not across reboots, and
+show **Waiting for data**; immediately after a restart they may briefly show
+**Waiting for clock sync** (verified HTTPS needs the correct time) and then
+**Updating...** until their turn in the refresh queue. Readings are cached in RAM, not across reboots, and
 can be old; they are informational, not financial advice.
 
 Each network-data tile offers **On-Screen Refresh** and **Background Refresh**

@@ -18,7 +18,64 @@ Never include credentials, private keys, pairing codes, raw user configuration,
 serial captures or flash dumps. Do not claim historical work was committed or
 released merely because it was installed.
 
-## 2026-12-05 (LATEST) - Diagnose and fix Waveshare 4.3 black display
+## 2026-12-05 (LATEST) - Waveshare 4.3 Console Output Debug - CRITICAL BLOCKER
+
+- **Request:** Debug why Waveshare ESP32-S3-Touch-LCD-4.3 device (COM32) produces zero serial console output despite successful firmware flash and evidence of code execution (backlight ON).
+- **Investigation findings:**
+  - **Device IS running:** Backlight LED turns ON during boot (requires I2C expander at 0x20 to initialize successfully), proving code execution beyond basic init.
+  - **Device responds to esptool:** Flash operations succeed, security info readable, firmware writes verify correctly.
+  - **Console is completely broken:** Tested USB SERIAL JTAG, UART0 (GPIO1/GPIO3), and 5 different baud rates (74880-460800 bps). Zero output on any interface.
+  - **Issue pre-exists:** Previous v0.7.24 release build flashed from session files also produces zero output.
+  - **Minimal code test:** Even `app_main()` with just `putchar('X')` produces no output.
+  - **Configuration test:** Tried 3 different console configurations (USB JTAG explicit, UART0 explicit, default) with same zero-output result.
+- **Root cause hypotheses (ranked by probability):**
+  1. **GPIO pin conflict:** UART0 (GPIO1 TX, GPIO3 RX) may be claimed by RGB LCD (LCD_DATA11 at GPIO1, LCD_VSYNC at GPIO3) if GPIO init order is wrong. Console attempts to output but pins are unavailable or reconfigured.
+  2. **Early bootloader hang:** Device initializes I2C/expander (backlight ON) but hangs before app reaches app_main(). Bootloader still accessible to esptool (ROM bootloader) but app never executes.
+  3. **USB JTAG not routed in bootloader:** ESP-IDF v6.1 bootloader may not have USB SERIAL JTAG enabled by default; console configured correctly in app but never initialized by bootloader.
+  4. **Hardware defect:** CH343 USB-to-UART IC non-functional or USB JTAG IC not connected. Unlikely given backlight works (I2C is working).
+- **Validation:**
+  - Firmware builds and flashes successfully (100% hash verification)
+  - Bootloader found at 0x0 (`e9 03 02 4f` magic number correct)
+  - App firmware found at 0x20000 (`e9 06 02 4f` magic number correct)
+  - OTA data partition empty (0xFFFFFFFF - correct for new device)
+  - esptool responds to get-security-info (device is accessible)
+  - **No serial output on any interface/baud rate (critical gap)**
+- **Testing summary table:**
+
+  | Configuration | Console Type | Baud | Display Init | Result |
+  |---|---|---|---|---|
+  | USB JTAG explicit | USB SERIAL JTAG | 115200 | Disabled | ❌ No output |
+  | UART0 explicit | UART GPIO1/GPIO3 | 115200 | Disabled | ❌ No output |
+  | Default config | Default routing | 115200 | Disabled | ❌ No output |
+  | Minimal app_main | UART0 | 115200 | Disabled | ❌ No output |
+  | With display enabled | UART0 | 115200 | Enabled | ❌ No output |
+  | v0.7.24 release | Varies | 115200 | Unknown | ❌ No output |
+  | Multiple baud rates | UART0 | 74880, 9600, 230400, 460800 | Disabled | ❌ No output at any |
+
+- **Files analyzed:**
+  - Waveshare sample code at `C:\Users\Jerome\Downloads\ESP-IDF\08_lvgl_Porting` - uses default sdkconfig, also has ESP_LOGI calls, no USB JTAG conflict.
+  - GooPad board.c - confirmed I2C init code is reachable (backlight ON proves it runs).
+  - sdkconfig.defaults - tested USB JTAG, UART0, and minimal configs.
+- **Commits:** 
+  - `56add91` - WIP: Multiple console configurations tested, all fail
+  - `6de5644` - Comprehensive debugging report documented
+- **Delivery:**
+  - **Status:** Blocked on hardware-level diagnostics. Cannot proceed with display fix until console output is working (need to see boot logs, init errors, display controller responses).
+  - **Artifacts created:** `docs/waveshare-4-3-console-debugging-report.md` (complete investigation with recommendations)
+  - **Firmware state:** Multiple test builds committed but NOT deployed (too broken to be useful).
+- **Remaining (CRITICAL BLOCKER):**
+  1. **Hardware diagnosis required** - Choose ONE:
+     - **Logic analyzer test:** Probe TX lines of USB-UART IC (CH343) and GPIO1 (UART0 TX) during boot. Determine if data is being transmitted but not received by host, or if no transmission occurs at all.
+     - **Waveshare demo firmware test:** Flash official Waveshare demo to device. If IT has console output → GooPad config issue. If NO output → Hardware issue confirmed.
+     - **JTAG debugging:** If ESP32-S3 dev board exposes JTAG pins, use OpenOCD/GDB to debug boot sequence and pinpoint hang location.
+  2. **Alternative approach (workaround):** Add onboard status indicator (GPIO-based LED or timing patterns) to indicate boot progress without serial console.
+  3. **User decision:** Which diagnostic approach is feasible with available equipment?
+
+---
+
+## 2026-12-05 - Diagnose and fix Waveshare 4.3 black display
+
+
 
 - **Request:** Display remains black on Waveshare ESP32-S3-Touch-LCD-4.3 despite successful firmware build and flash. Investigate root cause and provide fix.
 - **Root causes identified:**

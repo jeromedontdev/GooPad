@@ -106,6 +106,11 @@ esp_err_t board_init(void)
     return ESP_OK;
 }
 
+i2c_master_bus_handle_t board_get_i2c_bus(void)
+{
+    return g_app.i2c_bus;
+}
+
 void board_i2c_scan(void)
 {
     g_app.i2c_found_count = 0;

@@ -2689,20 +2689,28 @@ void goopad_ui_boot(lv_display_t *disp)
     lv_obj_clean(s_screen);
     lv_obj_set_style_bg_color(s_screen, color(0x111827), 0);
     lv_obj_set_style_bg_opa(s_screen, LV_OPA_COVER, 0);
+    
     lv_obj_t *title = lv_label_create(s_screen);
     lv_obj_set_style_text_font(title, &lv_font_montserrat_28, 0);
     lv_obj_set_style_text_color(title, color(0xF5F5F7), 0);
     lv_label_set_text(title, "GooPad");
     lv_obj_align(title, LV_ALIGN_CENTER, 0, -72);
+    
     lv_obj_t *spinner = lv_spinner_create(s_screen);
     lv_obj_set_size(spinner, 56, 56);
     lv_spinner_set_anim_params(spinner, 1000, 90);
     lv_obj_align(spinner, LV_ALIGN_CENTER, 0, 0);
+    
     lv_obj_t *status = lv_label_create(s_screen);
     lv_obj_set_style_text_font(status, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(status, color(0xCBD5E1), 0);
     lv_label_set_text(status, "Starting...");
     lv_obj_align(status, LV_ALIGN_CENTER, 0, 58);
+    
+    /* Force full display refresh to clear any artifacts */
+    lv_display_set_color_format(disp, LV_COLOR_FORMAT_RGB565);
+    lv_refr_now(disp);
+    
     ui_unlock();
     ESP_LOGI(TAG, "Boot loading screen ready");
 }

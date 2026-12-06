@@ -136,6 +136,7 @@ void board_backlight_set(int percent);
 int board_backlight_get(void);
 uint32_t board_backlight_duty(void);
 void board_i2c_scan(void);
+i2c_master_bus_handle_t board_get_i2c_bus(void);
 
 /* settings.c */
 void settings_load(void);

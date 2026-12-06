@@ -43,6 +43,9 @@ void app_main(void)
         ESP_LOGE(TAG, "board init failed");
     }
     
+    /* Get I2C bus from board for touch, audio, and other peripherals */
+    g_app.i2c_bus = board_get_i2c_bus();
+    
     ESP_LOGI(TAG, "Board OK, display init...");
     lv_display_t *disp = NULL;
     if (hw_display_init(&disp) != ESP_OK) {

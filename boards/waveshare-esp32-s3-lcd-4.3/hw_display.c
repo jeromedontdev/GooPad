@@ -65,14 +65,14 @@ esp_err_t hw_display_init(lv_display_t **out_disp)
             .buff_dma = false,
             .buff_spiram = true,  /* Allocate LVGL buffer in PSRAM */
             .full_refresh = false,
-            .direct_mode = true,  /* Direct mode for RGB LCD */
+            .direct_mode = false,  /* Use buffered mode to avoid synchronization issues */
         }
     };
 
     const lvgl_port_display_rgb_cfg_t rgb_cfg = {
         .flags = {
             .bb_mode = false,  /* Not using bounce buffer mode */
-            .avoid_tearing = true,  /* Use internal buffers to avoid tearing */
+            .avoid_tearing = false,  /* Disable to avoid synchronization issues */
         }
     };
 

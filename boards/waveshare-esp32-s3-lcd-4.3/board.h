@@ -62,4 +62,7 @@
 
 /* Board API */
 #include "esp_lcd_panel_io.h"
+#include "driver/i2c_master.h"
+
 esp_lcd_panel_handle_t board_get_panel(void);
+i2c_master_bus_handle_t board_get_i2c_bus(void);

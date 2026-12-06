@@ -112,7 +112,7 @@ static esp_err_t display_init(void)
     esp_lcd_rgb_panel_config_t panel_config = {
         .clk_src = LCD_CLK_SRC_DEFAULT,
         .data_width = 16,
-        .num_fbs = 2,
+        .num_fbs = 1,
         .de_gpio_num = BSP_LCD_DE_GPIO,
         .pclk_gpio_num = BSP_LCD_PCLK_GPIO,
         .vsync_gpio_num = BSP_LCD_VSYNC_GPIO,
@@ -331,4 +331,9 @@ void board_i2c_scan(void)
 esp_lcd_panel_handle_t board_get_panel(void)
 {
     return s_panel;
+}
+
+i2c_master_bus_handle_t board_get_i2c_bus(void)
+{
+    return s_i2c_bus;
 }

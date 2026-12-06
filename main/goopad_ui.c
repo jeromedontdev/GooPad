@@ -2707,11 +2707,11 @@ void goopad_ui_boot(lv_display_t *disp)
     lv_label_set_text(status, "Starting...");
     lv_obj_align(status, LV_ALIGN_CENTER, 0, 58);
     
-    /* Force full display refresh to clear any artifacts */
-    lv_display_set_color_format(disp, LV_COLOR_FORMAT_RGB565);
+    ui_unlock();
+    
+    /* Force display refresh after releasing lock to avoid deadlock */
     lv_refr_now(disp);
     
-    ui_unlock();
     ESP_LOGI(TAG, "Boot loading screen ready");
 }
 

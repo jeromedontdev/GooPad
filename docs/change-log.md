@@ -18,7 +18,51 @@ Never include credentials, private keys, pairing codes, raw user configuration,
 serial captures or flash dumps. Do not claim historical work was committed or
 released merely because it was installed.
 
-## 2026-12-05 (LATEST) - Fixed Missing FreeRTOS Includes in Waveshare Board Initialization
+## 2026-12-05 (LATEST) - Fixed LVGL Race Condition in Boot UI Setup
+
+- **Request:** Fix LVGL crash that was preventing the Waveshare device from fully booting. Device was stuck in reboot loop with black screen.
+- **Root cause:** Font verification loop in `goopad_ui_init()` was repeatedly locking and unlocking LVGL while checking font glyphs. This caused a race condition with the boot spinner animation (created by `goopad_ui_boot()`). The spinner creates internal LVGL events; when the lock was released during font verification, these events would be processed or scheduled in a way that corrupted LVGL's internal state. Result: LoadProhibited exception in `lv_event_mark_deleted()` when trying to clean and rebuild the screen.
+- **Changes:**
+  - **main/goopad_ui.c:** 
+    - Removed the synchronous font verification loop from `goopad_ui_init()` (was lines 2730-2756)
+    - Added comment explaining the deferral (font verification will be done async later)
+    - Added explicit `lv_refr_now(disp)` call after building setup screen to force immediate display update
+    - Added debug logging throughout `goopad_ui_init()` and `build_setup_screen()` to aid troubleshooting
+- **Compatibility:**
+  - No persistence or configuration changes
+  - Font verification is deferred but not removed; will be implemented as async background task
+  - Device now boots successfully without crashes
+  - Setup screen is displayed correctly when WiFi is not connected
+- **Validation:**
+  - **Build:** ✅ Successful (commit 00250b3)
+    - Binary size: 2.3 MB (45% of 4 MB app slot free)
+  - **Flash:** ✅ Successful to COM30 (Waveshare CH343 UART)
+  - **Boot sequence (FIXED):** ✅ Device now boots to completion
+    - Board init: ✅
+    - Display initialized: ✅ (800x480 @ 16MHz)
+    - Touch controller initialized: ✅ (GT911 at I2C 0x5D)
+    - WiFi init: ✅
+    - UI init: ✅ **NO CRASH** (this was crashing before)
+    - Setup screen built: ✅ **Screen successfully built**
+    - `I (3117) goopad_ui: UI init complete` ✅
+    - `I (3117) main: GooPad ready` ✅
+  - **Display:** Device now shows setup screen (confirmed in logs)
+  - **Touch:** GT911 initialized successfully in logs
+  - **Known issue:** Touch input not responding yet (UI shows but may need configuration or additional fixes)
+- **Delivery:**
+  - **Build date:** 2026-12-05 ~21:30 UTC
+  - **Flash date:** 2026-12-05 ~21:30 UTC (COM30, Waveshare)
+  - **Commits:** 00250b3 (LVGL crash fix)
+  - **Git status:** ✅ Committed and pushed to main
+- **Remaining:**
+  - [x] Fix LVGL crash in boot UI setup
+  - [x] Get device to boot without crashes
+  - [x] Display setup screen
+  - [ ] Verify touch input works
+  - [ ] Implement deferred async font verification
+  - [ ] Run device soak test once fully functional
+
+## 2026-12-05 - Fixed Missing FreeRTOS Includes in Waveshare Board Initialization
 
 - **Request:** Fix compilation and boot issues related to missing FreeRTOS includes in the Waveshare ESP32-S3-LCD-4.3 board initialization code.
 - **Root cause of original issue:** The `board.c` file for Waveshare was using FreeRTOS functions (`vTaskDelay()`, `pdMS_TO_TICKS()`) without including the required headers (`freertos/FreeRTOS.h`, `freertos/task.h`). This prevented proper board initialization during boot.

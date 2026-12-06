@@ -34,6 +34,7 @@
 #include "sodium/utils.h"
 #endif
 #include "esp_heap_caps.h"
+#include "goopad_visual.h"
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_netif_sntp.h"
@@ -1492,7 +1493,9 @@ static bool validate_config(const char *json)
              companion_cert);
         if (shared_pc && shared_valid) effective_url = shared_url;
         if (gif) gif_count++;
-        valid = shared_valid && cJSON_IsObject(item) && goopad_gradient_parse(item, &gradient_spec) &&
+        goopad_visual_t visual;
+        valid = shared_valid && cJSON_IsObject(item) && goopad_visual_parse(item, &visual) &&
+                goopad_gradient_parse(item, &gradient_spec) &&
                 goopad_icon_gradient_parse(item, &icon_gradient_spec) &&
                 goopad_icon_outline_parse(item, &icon_outline_spec) &&
                 (!font_bold || cJSON_IsBool(font_bold)) && (!font_italic || cJSON_IsBool(font_italic)) &&

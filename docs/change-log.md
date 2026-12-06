@@ -18,7 +18,44 @@ Never include credentials, private keys, pairing codes, raw user configuration,
 serial captures or flash dumps. Do not claim historical work was committed or
 released merely because it was installed.
 
-## 2026-12-05 (LATEST) - Waveshare 4.3: shake, CH422G/SD, slow editor and LVGL crash loop
+## 2026-12-06 (LATEST) - Custom tile visual zoom and crop position
+
+- **Request:** User confirmed the previous display/editor fixes work, then
+  requested manual scaling and cropping of GIFs, icons and images inside tiles.
+- **Changes:** The Icon & Graphic section adds numeric zoom (25-400%) and
+  horizontal/vertical offsets (-100% to 100% of tile dimensions), with a reset
+  button. Both existing fit modes remain. Shared firmware parsing validates
+  optional integer fields; GIF, static-image/Font Awesome and symbol rendering
+  apply the zoom after existing fit and shift the visual without moving labels.
+  The preview mirrors transforms and preserves tile-shape clipping. Widgets
+  support this for Selected Icon and Text, not automatic charts/weather graphics.
+  Documentation and the generated SD editor manifest are updated.
+- **Compatibility:** Absent fields preserve the old appearance; no asset,
+  partition or saved-configuration migration. Older firmware ignores custom
+  transform fields; reset/remove them before downgrade for matching appearance.
+  Installing requires both the new application and its matching web resource.
+- **Validation:** Local editor suite: 7,462 checks / 2,520 layouts passed,
+  including numeric persistence, bounds, fit modes and reset. Native
+  `tests/test_visual_layers.js`: actual GIF scaling/offset/layering passed for
+  default/extreme cover and contained/widget transforms; malformed transform
+  fields rejected. `python -m unittest discover -s tests -p
+  test_web_resources.py -v`: 4 tests passed (actual loader/HTTP handlers and
+  reproducible packaging). Production Waveshare `reconfigure build` passed:
+  application 0x24c710 bytes, 0x1b38f0 bytes / 43% slot headroom. A local
+  800x480 preview verified 175% zoom, -20% horizontal offset and hidden overflow.
+- **Delivery:** Source/tests/docs committed and pushed to the verified
+  GooPad product remote (fast-forward ancestry); final web pack built with its
+  matching compiled manifest. Not installed: browser access to the live device
+  returned `ERR_CERT_AUTHORITY_INVALID`; a trusted authenticated resource-upload
+  path is not available. Did not flash an application that would invalidate
+  the working SD editor pack. No device configuration, NVS or SD data changed.
+  Device soak and a new versioned release are blocked on safe installation;
+  Companion packaging is inapplicable.
+- **Remaining:** Install the matching app/web pack using trusted device access,
+  verify the actual custom crop/animation and unchanged configuration, run the
+  five-minute read-only device soak, then prepare/publish a versioned release.
+
+## 2026-12-05 - Waveshare 4.3: shake, CH422G/SD, slow editor and LVGL crash loop
 
 - **Request:** The screen shook (on touch, and continuously after first-run
   setup), and the web editor showed "GooPad Recovery - SD editor resource is

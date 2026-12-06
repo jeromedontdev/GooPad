@@ -588,7 +588,7 @@ function organizeTileEditor(card,openSections,mode){
   sections[id]=section;
  }
  const into=(id,...nodes)=>sections[id].querySelector(".macro-fields").append(...nodes);
- into("icon",card.querySelector("[data-widget-graphic]"),field("iconSource"),...fields.querySelectorAll("[data-visual]"),card.querySelector("[data-asset-library]"),field("visualFit"),card.querySelector("[data-visual-scale]"),card.querySelector("[data-icon-color]"),card.querySelector("[data-icon-gradient]"),card.querySelector("[data-icon-outline]"));
+ into("icon",card.querySelector("[data-widget-graphic]"),field("iconSource"),...fields.querySelectorAll("[data-visual]"),card.querySelector("[data-asset-library]"),field("visualFit"),card.querySelector("[data-visual-scale]"),card.querySelector("[data-visual-transform]"),card.querySelector("[data-icon-color]"),card.querySelector("[data-icon-gradient]"),card.querySelector("[data-icon-outline]"));
  into("appearance",field("widgetTheme"),field("widgetLayout"),field("shape"),field("color"),card.querySelector("[data-gradient-editor]"),field("widgetAccent"),field("outline"),fields.querySelector("[data-widget-style].wide"));
  into("text",field("textColor"),field("font"),card.querySelector("[data-font-emphasis]"),field("textSize"),field("widgetTextSize"),field("textAlign"),field("textDecoration"),field("textSpacing"));
  into("sound",field("sound"),card.querySelector("[data-sound-upload]"));
@@ -622,7 +622,8 @@ function render(){
   <div class="field wide" data-visual="gif"><label>Animated GIF (SD card required)</label><input data-k="gifUpload" type="file" accept=".gif,image/gif"><span class="hint">Up to 160×160, 128 KB, 240 frames; four GIF tiles per layout. Resize larger GIFs first. Animations pause on hidden pages and run at most 10 fps.</span><span class="hint upload-status" data-upload-status role="status">${m.iconFormat==="gif"&&m.iconImage?"Saved GIF selected.":""}</span></div>
   <div class="field wide"><label>Visual Placement</label><select data-k="visualFit"><option value="contain">Fit Inside Tile</option><option value="cover">Fill Tile Behind Text</option></select><span class="hint">Fill enlarges and crops the selected visual to the tile shape. Transparent areas remain transparent; choose contrasting text for readability.</span></div>
   <div class="field wide" data-asset-library><label>Reuse a Saved Visual</label><button type="button" data-assets-load>Browse Saved Images and GIFs</button><div class="picker" data-assets-results></div><div><button type="button" data-assets-prev class="hidden">Previous</button> <button type="button" data-assets-next class="hidden">Next</button></div><span class="hint" data-assets-status role="status"></span></div>
-  <div class="field" data-visual-scale><label>Visual Size</label><select data-k="visualScale"><option value="100">Large (default)</option><option value="75">Medium</option><option value="50">Small</option></select><span class="hint">Applies to icons, images and fitted GIFs; filled GIFs always cover the tile.</span></div>
+  <div class="field" data-visual-scale><label>Visual Size</label><select data-k="visualScale"><option value="100">Large (default)</option><option value="75">Medium</option><option value="50">Small</option></select><span class="hint">Base size for Fit Inside Tile. Custom zoom below applies to both placement modes.</span></div>
+  <div class="field wide" data-visual-transform><label>Custom Zoom and Crop</label><div class="gradient-tools"><label>Zoom (%) <input data-k="visualZoom" type="number" min="25" max="400" step="1" value="${esc(m.visualZoom??100)}"></label><label>Horizontal offset (%) <input data-k="visualOffsetX" type="number" min="-100" max="100" step="1" value="${esc(m.visualOffsetX??0)}"></label><label>Vertical offset (%) <input data-k="visualOffsetY" type="number" min="-100" max="100" step="1" value="${esc(m.visualOffsetY??0)}"></label></div><span class="hint">Zoom 25–400% relative to the selected placement. Positive offsets move right/down by a percentage of the tile. Visuals crop at tile edges; labels stay in place.</span><button type="button" data-reset-visual-transform>Reset Zoom and Position</button></div>
   <div class="field"><label>Tile Shape</label><select data-k="shape"><option value="rounded">Rounded</option><option value="square">Square</option><option value="circle">Circle</option><option value="pill">Pill</option><option value="soft">Soft Corners</option></select></div><div class="field"><label>Tile Color</label><input data-k="color" type="color" value="#${m.color}"></div><div class="field"><label>Font Color</label><input data-k="textColor" type="color" value="#${m.textColor}"></div>
   <div class="field" data-icon-color><label>Icon Color</label><input data-k="iconColor" type="color" value="#${esc(m.iconColor||defaultIconColor(m))}"><button type="button" data-reset-icon-color>Use Default Color</button><span class="hint">Colors built-in symbols and Font Awesome icons. Full-color emoji, uploaded images and GIFs keep their original colors.</span></div>
   <div class="field wide" data-icon-gradient></div>
@@ -775,7 +776,8 @@ function render(){
     const key=el.dataset.k;if(key==="actionMode"&&el.value==="smart_home")return;
     if(key==="icon"||key==="iconSource"){delete m.iconImage;delete m.iconFormat;delete m.iconSize;delete m.imagePreview;delete m.emojiImageKey;delete m.faIcon;delete m.faCode;card.querySelector("[data-fa-code]").value="";card.querySelector("[data-fa-label]").textContent="Enter a code or search. SD card required."}
     if(key==="actionMode"&&m.actionMode==="pc_open_url"&&el.value==="advanced"){m.url="";card.querySelector('[data-k="url"]').value=""}
-    m[key]=key==="countdownAt"?(el.value?Math.floor(Date.parse(el.value+"T00:00:00Z")/1000)-Number($("#timeOffset").value)*60:NaN):["widgetTextSize","visualScale","textSize","textSpacing","focusMinutes","breakMinutes","newsCount"].includes(key)?Number(el.value):el.type==="checkbox"?el.checked:el.type==="color"?el.value.slice(1).toUpperCase():el.value;
+    m[key]=key==="countdownAt"?(el.value?Math.floor(Date.parse(el.value+"T00:00:00Z")/1000)-Number($("#timeOffset").value)*60:NaN):["widgetTextSize","visualScale","visualZoom","visualOffsetX","visualOffsetY","textSize","textSpacing","focusMinutes","breakMinutes","newsCount"].includes(key)?Number(el.value):el.type==="checkbox"?el.checked:el.type==="color"?el.value.slice(1).toUpperCase():el.value;
+    if(["visualZoom","visualOffsetX","visualOffsetY"].includes(key)&&el.value==="")m[key]=NaN;
     if(["refreshMinutes","backgroundRefreshMinutes"].includes(key)){if(el.value==="")delete m[key];else m[key]=Number(el.value)}
     if(key==="iconSource"){iconGradient.classList.toggle("hidden",m.iconSource!=="fontawesome");outline.classList.toggle("hidden",m.iconSource!=="fontawesome")}
     if(key==="color"&&Array.isArray(m.gradientStops))m.gradientStops[0].color=m.color;
@@ -789,6 +791,10 @@ function render(){
    el.addEventListener("input",update);el.addEventListener("change",update);
   });
   card.querySelector("[data-fa]").onclick=()=>openFaPicker(i);
+  card.querySelector("[data-reset-visual-transform]").onclick=()=>{
+   for(const [key,value] of [["visualZoom",100],["visualOffsetX",0],["visualOffsetY",0]]){delete m[key];card.querySelector(`[data-k="${key}"]`).value=value}
+   preview()
+  };
   card.querySelector("[data-assets-load]").onclick=()=>showSavedAssets(card,m,0);
   card.querySelector("[data-assets-prev]").onclick=()=>showSavedAssets(card,m,Math.max(0,Number(card.dataset.assetsOffset)-24));
   card.querySelector("[data-assets-next]").onclick=()=>showSavedAssets(card,m,Number(card.dataset.assetsNext));
@@ -824,6 +830,7 @@ function updateModeFields(card,mode){
  card.querySelector('[data-k="widgetLayout"]').closest(".field").classList.toggle("hidden",!widget&&visualCover(macro));
  const showIcon=!widget||card.querySelector('[data-k="widgetGraphic"]').value==="custom_icon";
  card.querySelector("[data-visual-scale]").classList.toggle("hidden",widget);
+ card.querySelector("[data-visual-transform]").classList.toggle("hidden",!showIcon);
  card.querySelector("[data-icon-color]").classList.toggle("hidden",!showIcon);
  card.querySelector("[data-asset-library]").classList.toggle("hidden",!showIcon||!["image","gif"].includes(source.value));
  source.closest(".field").classList.toggle("hidden",!showIcon);
@@ -1166,6 +1173,12 @@ function resizeTile(index,corner,dx,dy){
  cfg.macros=candidate;selectedTile=target;render();return true
 }
 function visualCover(m){return !!m&&(m.actionMode!=="widget"||m.widgetGraphic==="custom_icon")&&(m.visualFit??(m.actionMode!=="widget"&&m.iconFormat==="gif"?m.gifFit:"contain"))==="cover"}
+function transformVisual(element,m){
+ const d=widgetDimensions(m,Number($("#cols").value),Number($("#rows").value));
+ const zoom=Number.isInteger(m.visualZoom)?m.visualZoom:100,x=Number.isInteger(m.visualOffsetX)?m.visualOffsetX:0,y=Number.isInteger(m.visualOffsetY)?m.visualOffsetY:0;
+ element.style.scale=String(zoom/100);
+ element.style.translate=`calc(var(--device-pixel) * ${Math.trunc(d.width*x/100)}) calc(var(--device-pixel) * ${Math.trunc(d.height*y/100)})`;
+}
 function actionCard(m,cols,rows){const d=widgetDimensions(m,cols,rows);return m.widgetLayout!=="classic"&&m.widgetLayout!=="layered"&&m.actionMode!=="widget"&&!responseTile(m)&&!!m.name&&!["circle","pill","soft"].includes(m.shape)&&d.width>=110&&d.height>=100&&!visualCover(m)}
 function responseTile(m){return m?.actionMode==="advanced"&&m.action==="http"}
 function defaultIconColor(m){return m.iconSource==="fontawesome"?"FFFFFF":m.textColor||(cfg.theme==="light"?"172033":"FFFFFF")}
@@ -1253,6 +1266,7 @@ function preview(){
     if(styleTheme==="liquid_glass"){b.style.background="linear-gradient(#ffffffb3,#ffffff33)";if(m.outline!==false)b.style.border="1px solid #FFFFFF"}
     if(!preset&&m.gradientStops)b.style.background=gradientCss(m);
    }
+   if(m&&(m.actionMode!=="widget"||m.widgetGraphic==="custom_icon"))for(const visual of b.querySelectorAll(":scope > img,:scope > .ico,:scope > .icon-mask"))transformVisual(visual,m);
    cell.append(b);
    if(index===selectedTile&&!hide&&(!cfg.screenLayout||cfg.screenLayout==="grid")){
     for(const [corner,label] of [["nw","top left"],["ne","top right"],["sw","bottom left"],["se","bottom right"]]){
@@ -1377,7 +1391,7 @@ function updateWidgetPreview(){
   if(element.dataset.widget==="news")element.textContent=(element.textContent.includes("\n---\n")?element.textContent.split("\n---\n"):element.textContent.split("\n")).slice(0,macro.newsCount??3).join("\n---\n");
   element.style.setProperty("--widget-chars",Math.max(...element.textContent.split("\n").map(line=>line.length)))
   const graphic=element.closest("button").querySelector(".widget-graphic");
-  if(graphic){if(macro.widgetGraphic==="custom_icon")drawWidgetIcon(graphic,macro);else graphic.innerHTML=widgetGraphicSvg(macro,time,element.textContent)}
+  if(graphic){if(macro.widgetGraphic==="custom_icon"){drawWidgetIcon(graphic,macro);for(const visual of graphic.children)transformVisual(visual,macro)}else graphic.innerHTML=widgetGraphicSvg(macro,time,element.textContent)}
   fitWidgetPreview(element,macro)
  })
 }
@@ -1508,6 +1522,7 @@ function parseWebUrl(value,label){
  return parsed.href
 }
 function prepareMacroAction(m,index){
+ for(const [key,min,max] of [["visualZoom",25,400],["visualOffsetX",-100,100],["visualOffsetY",-100,100]])if(m[key]!==undefined&&(!Number.isInteger(m[key])||m[key]<min||m[key]>max))throw Error(`Button ${index+1}: ${key} must be a whole number from ${min} to ${max}.`);
  if(!validGradient(m))throw Error(`Button ${index+1}: use two to six ordered gradient stops, from 0% to 100%, and a supported direction.`);
  if(m.iconGradient!==undefined){
   const gradient=m.iconGradient;

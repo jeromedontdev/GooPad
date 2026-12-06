@@ -482,6 +482,13 @@ GIF file chooser; saving a GIF without a successfully uploaded asset is rejected
 Choose **Visual placement → Fill tile behind text** to zoom proportionally and crop to the
 tile shape, with any button label overlaid. **Fit inside tile** preserves the
 existing centered-icon sizing. This changes display size, not upload limits.
+**Custom Zoom and Crop** adds a 25–400% zoom relative to either placement,
+plus horizontal and vertical offsets from -100% to 100% of the tile size.
+Positive offsets move right/down. Enlarge and reposition GIFs, images,
+Font Awesome icons or emoji to choose the crop; the tile shape clips overflow
+and labels stay fixed. **Reset Zoom and Position** restores the original fit.
+These controls also apply to widgets using **Selected Icon and Text**, not
+automatic weather graphics or live charts. Existing tiles remain unchanged.
 TLS allocations use PSRAM to avoid exhausting internal RAM when browsers
 open multiple HTTPS connections, and software AES avoids additional internal
 DMA-buffer pressure. Wi-Fi connections prefer the strongest matching access

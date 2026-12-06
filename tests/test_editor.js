@@ -430,6 +430,17 @@ globalThis.runGooPadEditorTests = async function () {
    check(tile.classList.contains("visual-cover")&&!!tile.querySelector(".visual-background")&&!tile.querySelector(".widget-graphic"),`${mode} ${source} visual fills behind content`);
    check(document.querySelector('[data-k="visualFit"]').value==="cover"&&!document.querySelector('[data-k="visualFit"]').closest(".field").classList.contains("hidden"),`${mode} ${source} exposes background placement`);
    check(document.querySelector('[data-k="widgetLayout"]').closest(".field").classList.contains("hidden")===(mode!=="widget"),`${mode} ${source} shows card styles only when applicable with a fill visual`);
+   change("visualZoom","250");change("visualOffsetX","-25");change("visualOffsetY","40");
+   const zoomed=document.querySelector('[data-tile="0"] .visual-background');
+   check(zoomed.style.scale==="2.5"&&zoomed.style.translate.includes("-")&&cfg.macros[0].visualOffsetY===40,`${mode} ${source} supports numeric zoom and crop position`);
+   prepareMacroAction(cfg.macros[0],0);
+   check(cfg.macros[0].visualZoom===250&&cfg.macros[0].visualOffsetX===-25,`${mode} ${source} saves custom transforms without changing assets`);
+   for(const [key,value] of [["visualZoom",401],["visualZoom",24],["visualZoom",1.5],["visualOffsetX",-101],["visualOffsetY","0"]]){
+    let rejected=false;try{prepareMacroAction({...cfg.macros[0],[key]:value},0)}catch{rejected=true}
+    check(rejected,`${key} rejects invalid transform ${value}`)
+   }
+   document.querySelector("[data-reset-visual-transform]").click();
+   check(cfg.macros[0].visualZoom===undefined&&document.querySelector('[data-tile="0"] .visual-background').style.scale==="1",`${mode} ${source} reset restores legacy placement`);
    change("visualFit","contain");
    check(!document.querySelector('[data-tile="0"]').classList.contains("visual-cover"),`${mode} ${source} returns to contained visual`);
   }

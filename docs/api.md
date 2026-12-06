@@ -249,7 +249,18 @@ any widget with its selected icon or image, replacing weather's automatic
 condition graphic when explicitly selected; the existing `"icon"`
 badge remains unchanged. `visualFit` accepts `"contain"` or `"cover"` for
 the selected visual. When absent, action GIFs retain their legacy `gifFit`
-behavior; other visuals default to contain. Pomodoro `focusMinutes` and `breakMinutes` accept
+behavior; other visuals default to contain. Optional integer `visualZoom`
+is 25–400 (default 100), a multiplier of the existing fit/size, including
+cover mode. `visualOffsetX` and `visualOffsetY` are integers from -100 to 100
+(default 0), measured in percent of tile width/height; positive moves right/down.
+Offsets use integer pixel truncation. GIFs, static images, Font Awesome and
+symbol visuals retain aspect ratio and clip at tile boundaries; text is not
+transformed. Widget transforms apply only to `widgetGraphic:"custom_icon"`.
+`visualScale` retains its existing 50/75/100 contained-size behavior.
+No assets are resampled or rewritten. Older firmware ignores these optional
+fields and displays the original fit; remove them to restore identical
+appearance before downgrade.
+Pomodoro `focusMinutes` and `breakMinutes` accept
 whole minutes from 1 through 180 and default to 25 and 5 when absent.
 The `alarm` widget requires a unique `alarmId` (`a` plus 14 lowercase hex
 digits), `alarmTime` (`HH:MM` in 24-hour time), boolean `alarmEnabled`, and

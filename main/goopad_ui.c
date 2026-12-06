@@ -9,6 +9,7 @@
 #include "goopad_glass.h"
 #include "goopad_gradient.h"
 #include "goopad_icon_gradient.h"
+#include "goopad_visual.h"
 #include "goopad_diagnostics.h"
 #include "src/misc/cache/instance/lv_image_cache.h"
 #include "src/misc/lv_text_private.h"
@@ -1998,6 +1999,13 @@ static void build_grid_screen(void)
                     if (icon_size > available) icon_size = available;
                 }
                 if (icon_size < 16) icon_size = 16;
+                goopad_visual_t visual;
+                if (!goopad_visual_parse(macro, &visual)) {
+                    ESP_LOGE(TAG, "Invalid visual transform for tile %d", index);
+                    continue;
+                }
+                int visual_x = width * visual.x / 100;
+                int visual_y = height * visual.y / 100;
                 int icon_y = caption[0] ? -10 - caption_extra / 2 : 0;
                 if (layered && !is_widget && !is_request && !cover) {
                     int plate_size = icon_size + 12;
@@ -2219,12 +2227,18 @@ static void build_grid_screen(void)
                                     scale = scale_x > scale_y ? scale_x : scale_y;
                                     lv_obj_set_style_border_post(tile, true, 0);
                                 }
+                                scale = scale * visual.zoom / 100;
+                                if (scale < 1) scale = 1;
                                 lv_image_set_scale(gif, scale);
                                 lv_obj_align(gif, fill ? LV_ALIGN_CENTER : widget_icon ? LV_ALIGN_TOP_MID : LV_ALIGN_CENTER, 0,
                                              fill ? 0 : widget_icon ? goopad_widget_image_top(widget_icon_y, icon_size, h) : icon_y);
                                 if (fill) lv_obj_move_to_index(gif, surface_layers);
                                 if (action_card)
                                     lv_obj_align(gif, LV_ALIGN_TOP_LEFT, 12 + (icon_size - w) / 2, 12 + (icon_size - h) / 2);
+                                if (visual_x || visual_y) {
+                                    lv_obj_update_layout(gif);
+                                    lv_obj_set_pos(gif, lv_obj_get_x(gif) + visual_x, lv_obj_get_y(gif) + visual_y);
+                                }
                                 s_gif_objects[index] = gif;
                                 s_gif_pages[index] = page;
                                 lv_gif_pause(gif);
@@ -2253,7 +2267,10 @@ static void build_grid_screen(void)
                             goopad_cover_t placement = cover
                                 ? goopad_image_cover(alpha ? pixels + side * side * 2 : NULL, side, width, height)
                                 : (goopad_cover_t){.scale = icon_size * 256 / side};
-                            int scale = placement.scale, rendered_side = side;
+                            int scale = placement.scale * visual.zoom / 100, rendered_side = side;
+                            if (scale < 1) scale = 1;
+                            placement.x = placement.x * visual.zoom / 100;
+                            placement.y = placement.y * visual.zoom / 100;
                             goopad_icon_outline_t outline;
                             bool outline_valid = goopad_icon_outline_parse(macro, &outline);
                             if (!outline_valid) ESP_LOGE(TAG, "Invalid icon outline for tile %d", index);
@@ -2315,6 +2332,10 @@ static void build_grid_screen(void)
                             }
                             if (action_card)
                                 lv_obj_align(image_obj, LV_ALIGN_TOP_LEFT, 12 + (icon_size - rendered_side) / 2, 12 + (icon_size - rendered_side) / 2);
+                            if (visual_x || visual_y) {
+                                lv_obj_update_layout(image_obj);
+                                lv_obj_set_pos(image_obj, lv_obj_get_x(image_obj) + visual_x, lv_obj_get_y(image_obj) + visual_y);
+                            }
                         } else free(pixels);
                     } else {
                         ESP_LOGW(TAG, "could not load icon for macro %d", index);
@@ -2348,6 +2369,8 @@ static void build_grid_screen(void)
                         ? lv_obj_get_width(symbol) : lv_obj_get_height(symbol);
                     int target = cover ? (width > height ? width : height) : icon_size;
                     int scale = target * 256 / (largest > 0 ? largest : 28);
+                    scale = scale * visual.zoom / 100;
+                    if (scale < 1) scale = 1;
                     lv_obj_set_style_transform_scale_x(symbol, scale, 0);
                     lv_obj_set_style_transform_scale_y(symbol, scale, 0);
                     lv_obj_align(symbol, cover ? LV_ALIGN_CENTER : widget_icon ? LV_ALIGN_TOP_MID : LV_ALIGN_CENTER, 0,
@@ -2356,6 +2379,10 @@ static void build_grid_screen(void)
                     if (action_card)
                         lv_obj_align(symbol, LV_ALIGN_TOP_LEFT, 12 + (icon_size - lv_obj_get_width(symbol)) / 2,
                                      12 + (icon_size - lv_obj_get_height(symbol)) / 2);
+                    if (visual_x || visual_y) {
+                        lv_obj_update_layout(symbol);
+                        lv_obj_set_pos(symbol, lv_obj_get_x(symbol) + visual_x, lv_obj_get_y(symbol) + visual_y);
+                    }
                 }
                 if (caption[0]) {
                     lv_obj_t *text = label(tile, caption, 14, text_color);

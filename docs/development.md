@@ -328,6 +328,10 @@ depends on the board:
   Exercise keyboard focus, disabled display limits, rejected choices,
   conditional choices and legacy tiles in addition to the suite when changing
   those controls.
+  Custom visual transforms are covered by the editor suite and
+  `node tests\test_visual_layers.js`: optional-field validation, zoom/crop
+  offsets, reset behavior and the actual GIF renderer at default and extreme
+  transforms. Physical crop/animation quality still needs device observation.
   Run `node tests/test_gif_normalization.js` with Zig installed to compare
   the editor's GIF normalization against the compiled firmware routine.
   Run `zig cc -Wall -Wextra -Werror -I main -I managed_components\espressif__cjson\cJSON main\goopad_companion.c managed_components\espressif__cjson\cJSON\cJSON.c tests\test_companion_config.c -o build\test_companion_config.exe`

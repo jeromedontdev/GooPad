@@ -12,11 +12,8 @@
 #include "esp_heap_caps.h"
 #include "driver/i2c_master.h"
 #include "driver/gpio.h"
-#include "driver/spi_common.h"
-#include "esp_vfs_fat.h"
-#include "sdmmc_cmd.h"
-#include "driver/sdspi_host.h"
-#include <sys/stat.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
 static const char *TAG = "board";
 
@@ -175,69 +172,6 @@ static esp_err_t backlight_init(void)
     return ESP_OK;
 }
 
-static esp_err_t sdcard_init(void)
-{
-    /* SD card via SDSPI on SPI2_HOST
-     * Pin usage: GPIO12 (CS), GPIO47 (MOSI), GPIO41 (MISO), GPIO48 (SCLK)
-     * Note: GPIO42 is LCD_DATA13 and NOT used by SD card. If GPIO42 conflict
-     * is reported, it's likely from PSRAM or USB that may need reconfiguration. */
-    
-    esp_vfs_fat_sdmmc_mount_config_t mount_config = {
-        .format_if_mount_failed = false,
-        .max_files = 10,
-        .allocation_unit_size = 16 * 1024,
-    };
-
-    sdmmc_host_t host = SDSPI_HOST_DEFAULT();
-    host.slot = SPI2_HOST;
-
-    sdspi_device_config_t slot_cfg = SDSPI_DEVICE_CONFIG_DEFAULT();
-    slot_cfg.gpio_cs = GPIO_NUM_12;
-    slot_cfg.host_id = SPI2_HOST;
-
-    ESP_LOGI(TAG, "attempting SD card mount on SPI2: CS=GPIO12, MOSI=GPIO47, MISO=GPIO41, SCLK=GPIO48");
-    
-    /* Initialize SPI2 host for SD card communication */
-    spi_bus_config_t bus_cfg = {
-        .mosi_io_num = GPIO_NUM_47,
-        .miso_io_num = GPIO_NUM_41,
-        .sclk_io_num = GPIO_NUM_48,
-        .quadwp_io_num = -1,
-        .quadhd_io_num = -1,
-        .max_transfer_sz = 4000,
-    };
-    
-    esp_err_t spi_err = spi_bus_initialize(SPI2_HOST, &bus_cfg, SPI_DMA_CH_AUTO);
-    if (spi_err != ESP_OK && spi_err != ESP_ERR_INVALID_STATE) {
-        ESP_LOGW(TAG, "SPI2 bus init failed: %s (SD card may not work)", esp_err_to_name(spi_err));
-    }
-    
-    sdmmc_card_t *card = NULL;
-    esp_err_t err = esp_vfs_fat_sdspi_mount(
-        BSP_SD_MOUNT_POINT, &host, &slot_cfg, &mount_config, &card);
-
-    if (err == ESP_OK && card) {
-        ESP_LOGI(TAG, "SD card mounted: %s (%llu MB)",
-                 card->cid.name,
-                 (unsigned long long)((uint64_t)card->csd.capacity * card->csd.sector_size / (1024 * 1024)));
-        g_app.sd.mounted = true;
-        strlcpy(g_app.sd.card_name, (const char *)card->cid.name, sizeof(g_app.sd.card_name));
-        g_app.sd.capacity_bytes = (uint64_t)card->csd.capacity * card->csd.sector_size;
-        return ESP_OK;
-    }
-
-    /* SD card is optional; log warning but don't fail board initialization */
-    ESP_LOGW(TAG, "SD card mount failed: %s", esp_err_to_name(err));
-    if (err == ESP_ERR_INVALID_RESPONSE || err == ESP_ERR_TIMEOUT) {
-        ESP_LOGW(TAG, "  (likely hardware issue: no card inserted, loose contact, or voltage problem)");
-    } else if (err == ESP_ERR_INVALID_STATE) {
-        ESP_LOGW(TAG, "  (GPIO/SPI conflict or driver state issue)");
-    }
-    
-    g_app.sd.mounted = false;
-    return ESP_OK;  /* Not fatal - backup just won't be available */
-}
-
 esp_err_t board_init(void)
 {
     ESP_LOGI(TAG, "initializing %s", BSP_BOARD_NAME);
@@ -291,7 +225,12 @@ esp_err_t board_init(void)
         return err;
     }
 
-    sdcard_init();  /* Not fatal if SD is unavailable */
+    /* SD card is not supported on this board due to GPIO conflicts:
+     * GPIO47/GPIO41/GPIO48 are allocated to RGB LCD data lines (G4/R3/G3)
+     * and cannot be used for SD card SPI (MOSI/MISO/SCLK) simultaneously.
+     * Attempting to initialize SD card will cause GPIO conflicts and
+     * potentially corrupt the display output. */
+    // sdcard_init();  /* Disabled: GPIO conflict with RGB LCD data lines */
 
     ESP_LOGI(TAG, "board initialized successfully");
     return ESP_OK;

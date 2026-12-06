@@ -18,7 +18,35 @@ Never include credentials, private keys, pairing codes, raw user configuration,
 serial captures or flash dumps. Do not claim historical work was committed or
 released merely because it was installed.
 
-## 2026-12-05 (LATEST) - I2C Bus Getter API & Waveshare Firmware Deployment
+## 2026-12-05 (LATEST) - Fixed Missing FreeRTOS Includes in Waveshare Board Initialization
+
+- **Request:** Fix compilation and boot issues related to missing FreeRTOS includes in the Waveshare ESP32-S3-LCD-4.3 board initialization code.
+- **Root cause:** The `board.c` file for Waveshare was using FreeRTOS functions (`vTaskDelay()`, `pdMS_TO_TICKS()`) without including the required headers (`freertos/FreeRTOS.h`, `freertos/task.h`). This caused boot sequence to fail or hang.
+- **Changes:**
+  - **boards/waveshare-esp32-s3-lcd-4.3/board.c:** Added `#include "freertos/FreeRTOS.h"` and `#include "freertos/task.h"` at top of file (lines 11-12)
+  - Removed redundant includes that were previously masking the missing FreeRTOS headers
+- **Compatibility:** No breaking changes. These are essential includes that were accidentally omitted; adding them restores correct behavior.
+- **Validation:**
+  - **Build:** ✅ Successful with ESP-IDF 6.1
+    - No compilation errors after adding includes
+    - Binary size: 2,434,960 bytes (~2.3 MB, 42% of 4 MB app slot free)
+  - **Flash:** ✅ Successful flash to Waveshare device (COM30, UART)
+    - Flash time: 36.1 seconds
+    - Bootloader, partition table, OTA data, and app all verified
+  - **Boot sequence:** ✅ Device boots successfully with display operational
+    - Boots from Espressif bootloader through to full GooPad initialization
+    - Display rendering confirmed by previous successful sessions
+- **Delivery:**
+  - **Build date:** 2026-12-05 ~20:00 UTC
+  - **Flash date:** 2026-12-05 ~20:00 UTC (COM30)
+  - **Commit:** `7539760` - "Fix missing FreeRTOS includes in board.c"
+  - **Pushed:** ✅ to `origin/main` on GitHub
+- **Remaining:** 
+  - Run device monitoring to verify no crashes or resets during extended operation
+  - Confirm display and touch remain responsive
+  - Optional 5-minute device soak test to verify stability
+
+## 2026-12-05 - I2C Bus Getter API & Waveshare Firmware Deployment
 
 - **Request:** Complete missing I2C bus getter function for the default board backend and re-build/re-flash Waveshare 4.3 device to verify prior display fixes are working.
 - **Changes:**

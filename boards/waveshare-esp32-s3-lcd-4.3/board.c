@@ -12,6 +12,7 @@
 #include "esp_heap_caps.h"
 #include "driver/i2c_master.h"
 #include "driver/gpio.h"
+#include "driver/spi_common.h"
 #include "esp_vfs_fat.h"
 #include "sdmmc_cmd.h"
 #include "driver/sdspi_host.h"
@@ -195,6 +196,21 @@ static esp_err_t sdcard_init(void)
     slot_cfg.host_id = SPI2_HOST;
 
     ESP_LOGI(TAG, "attempting SD card mount on SPI2: CS=GPIO12, MOSI=GPIO47, MISO=GPIO41, SCLK=GPIO48");
+    
+    /* Initialize SPI2 host for SD card communication */
+    spi_bus_config_t bus_cfg = {
+        .mosi_io_num = GPIO_NUM_47,
+        .miso_io_num = GPIO_NUM_41,
+        .sclk_io_num = GPIO_NUM_48,
+        .quadwp_io_num = -1,
+        .quadhd_io_num = -1,
+        .max_transfer_sz = 4000,
+    };
+    
+    esp_err_t spi_err = spi_bus_initialize(SPI2_HOST, &bus_cfg, SPI_DMA_CH_AUTO);
+    if (spi_err != ESP_OK && spi_err != ESP_ERR_INVALID_STATE) {
+        ESP_LOGW(TAG, "SPI2 bus init failed: %s (SD card may not work)", esp_err_to_name(spi_err));
+    }
     
     sdmmc_card_t *card = NULL;
     esp_err_t err = esp_vfs_fat_sdspi_mount(

@@ -14,18 +14,10 @@
 #include "lvgl.h"
 
 static const char *TAG = "display";
-static SemaphoreHandle_t s_lvgl_mutex = NULL;
 static lv_display_t *s_disp = NULL;
 
 esp_err_t hw_display_init(lv_display_t **out_disp)
 {
-    /* Create LVGL mutex for UI lock/unlock */
-    s_lvgl_mutex = xSemaphoreCreateMutex();
-    if (!s_lvgl_mutex) {
-        ESP_LOGE(TAG, "Failed to create LVGL mutex");
-        return ESP_ERR_NO_MEM;
-    }
-    
     /* Get panel handle from board.c */
     esp_lcd_panel_handle_t panel = board_get_panel();
     if (!panel) {
@@ -36,7 +28,8 @@ esp_err_t hw_display_init(lv_display_t **out_disp)
     /* Initialize LVGL port library */
     const lvgl_port_cfg_t lvgl_cfg = {
         .task_priority = 4,
-        .task_stack = 6144,
+        /* Matches the Guition LVGL task; 6 KB overflowed rendering a 3x3 grid. */
+        .task_stack = 12 * 1024,
         .task_affinity = -1,
         .task_max_sleep_ms = 500,
         .timer_period_ms = 5
@@ -71,7 +64,7 @@ esp_err_t hw_display_init(lv_display_t **out_disp)
 
     const lvgl_port_display_rgb_cfg_t rgb_cfg = {
         .flags = {
-            .bb_mode = false,  /* Not using bounce buffer mode */
+            .bb_mode = true,  /* Panel uses bounce buffers (board.c) */
             .avoid_tearing = false,  /* Disable to avoid synchronization issues */
         }
     };
@@ -106,18 +99,20 @@ esp_err_t hw_display_valid_dims(int width, int height)
     return ESP_OK;
 }
 
+/* The esp_lvgl_port task runs lv_timer_handler() under its own mutex, so the
+ * UI lock must be that same mutex; a private one gives no exclusion and lets
+ * UI code mutate objects while the port task is rendering them. */
 bool ui_lock(uint32_t timeout_ms)
 {
-    if (!s_lvgl_mutex) {
+    if (!s_disp) {
         return false;
     }
-    TickType_t ticks = (timeout_ms == 0) ? portMAX_DELAY : pdMS_TO_TICKS(timeout_ms);
-    return xSemaphoreTake(s_lvgl_mutex, ticks) == pdTRUE;
+    return lvgl_port_lock(timeout_ms);
 }
 
 void ui_unlock(void)
 {
-    if (s_lvgl_mutex) {
-        xSemaphoreGive(s_lvgl_mutex);
+    if (s_disp) {
+        lvgl_port_unlock();
     }
 }

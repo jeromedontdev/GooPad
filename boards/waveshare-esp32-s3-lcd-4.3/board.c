@@ -42,63 +42,86 @@ static esp_err_t i2c_init(void)
     return i2c_new_master_bus(&i2c_mst_config, &s_i2c_bus);
 }
 
-static esp_err_t expander_reset_lcd(i2c_master_dev_handle_t dev)
+/* The CH422G is not a register-addressed device: each command is a single
+ * byte written to its own I2C address. 0x24 sets the system mode and 0x38
+ * drives EXIO0-7. Pin use follows the Waveshare reference samples. */
+#define CH422G_ADDR_MODE   0x24
+#define CH422G_ADDR_OUTPUT 0x38
+#define CH422G_MODE_IO_OE  0x01
+#define EXIO_TP_RST BIT(1)
+#define EXIO_LCD_BL BIT(2)
+#define EXIO_LCD_RST BIT(3)
+#define EXIO_SD_CS BIT(4)   /* Active low; held low because SD is the only SPI device */
+#define BSP_TOUCH_INT_GPIO GPIO_NUM_4
+
+static i2c_master_dev_handle_t s_exio_mode;
+static i2c_master_dev_handle_t s_exio_out;
+/* Shadow of the output latch so backlight changes keep reset and SD CS. */
+static uint8_t s_exio_state = EXIO_TP_RST | EXIO_LCD_BL | EXIO_LCD_RST;
+
+static esp_err_t exio_add(uint16_t addr, i2c_master_dev_handle_t *dev)
 {
-    /* CH422G expander: pulse LCD RST (OUT3) low, then high with delays */
-    uint8_t data[2] = {0x01, 0x0E};  /* OUT0-3 set, RST low = bit 3 cleared */
-    esp_err_t err = i2c_master_transmit(dev, data, 2, 100);
-    if (err != ESP_OK) return err;
-    
-    vTaskDelay(pdMS_TO_TICKS(10));
-    
-    data[1] = 0x0F;  /* RST high = bit 3 set */
-    err = i2c_master_transmit(dev, data, 2, 100);
-    if (err != ESP_OK) return err;
-    
-    vTaskDelay(pdMS_TO_TICKS(100));
-    return ESP_OK;
+    i2c_device_config_t cfg = {
+        .dev_addr_length = I2C_ADDR_BIT_LEN_7,
+        .device_address = addr,
+        .scl_speed_hz = BSP_I2C_FREQ_HZ,
+    };
+    return i2c_master_bus_add_device(s_i2c_bus, &cfg, dev);
 }
 
-static esp_err_t expander_reset_touch(i2c_master_dev_handle_t dev)
+static esp_err_t exio_write(uint8_t state)
 {
-    /* CH422G: pulse touch RST (OUT1) low, then high */
-    uint8_t data[2] = {0x01, 0x0D};  /* Bit 1 cleared = TP_RST low */
-    esp_err_t err = i2c_master_transmit(dev, data, 2, 100);
-    if (err != ESP_OK) return err;
-    
-    vTaskDelay(pdMS_TO_TICKS(10));
-    
-    data[1] = 0x0F;  /* Bit 1 set = TP_RST high */
-    err = i2c_master_transmit(dev, data, 2, 100);
-    if (err != ESP_OK) return err;
-    
+    if (!s_exio_out) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    esp_err_t err = i2c_master_transmit(s_exio_out, &state, 1, 100);
+    if (err == ESP_OK) {
+        s_exio_state = state;
+    }
+    return err;
+}
+
+static esp_err_t expander_init(void)
+{
+    esp_err_t err = exio_add(CH422G_ADDR_MODE, &s_exio_mode);
+    if (err == ESP_OK) {
+        err = exio_add(CH422G_ADDR_OUTPUT, &s_exio_out);
+    }
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "add expander device failed: %s", esp_err_to_name(err));
+        return err;
+    }
+
+    uint8_t mode = CH422G_MODE_IO_OE;
+    err = i2c_master_transmit(s_exio_mode, &mode, 1, 100);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "expander mode write failed: %s", esp_err_to_name(err));
+        return err;
+    }
+
+    /* GT911 latches its I2C address from INT during reset; INT low selects
+     * 0x5D, which the touch driver probes first. */
+    gpio_config_t int_cfg = {
+        .pin_bit_mask = BIT64(BSP_TOUCH_INT_GPIO),
+        .mode = GPIO_MODE_OUTPUT,
+    };
+    gpio_config(&int_cfg);
+    gpio_set_level(BSP_TOUCH_INT_GPIO, 0);
+
+    uint8_t base = EXIO_LCD_BL | EXIO_LCD_RST;  /* SD CS low */
+    err = exio_write(base);
+    if (err == ESP_OK) {
+        vTaskDelay(pdMS_TO_TICKS(100));
+        err = exio_write(base | EXIO_TP_RST);
+    }
     vTaskDelay(pdMS_TO_TICKS(200));
-    return ESP_OK;
-}
-
-static esp_err_t expander_init(i2c_master_dev_handle_t dev)
-{
-    /* Initialize CH422G: set all pins to output, pull up resets and backlight */
-    uint8_t data[2] = {0x01, 0x0F};  /* Enable OUT0-3 (backlight + resets) */
-    esp_err_t err = i2c_master_transmit(dev, data, 2, 100);
+    gpio_set_direction(BSP_TOUCH_INT_GPIO, GPIO_MODE_INPUT);
     if (err != ESP_OK) {
-        ESP_LOGE(TAG, "expander init failed: %s", esp_err_to_name(err));
+        ESP_LOGE(TAG, "expander output write failed: %s", esp_err_to_name(err));
         return err;
     }
 
-    err = expander_reset_lcd(dev);
-    if (err != ESP_OK) {
-        ESP_LOGE(TAG, "LCD reset failed: %s", esp_err_to_name(err));
-        return err;
-    }
-
-    err = expander_reset_touch(dev);
-    if (err != ESP_OK) {
-        ESP_LOGE(TAG, "touch reset failed: %s", esp_err_to_name(err));
-        return err;
-    }
-
-    ESP_LOGI(TAG, "expander initialized");
+    ESP_LOGI(TAG, "expander initialized (EXIO=0x%02x)", s_exio_state);
     return ESP_OK;
 }
 
@@ -145,7 +168,10 @@ static esp_err_t display_init(void)
             .no_fb = false,
             .fb_in_psram = 1,
         },
-        .bounce_buffer_size_px = 0,
+        /* Refill DMA from 10-line internal bounce buffers (Waveshare
+         * reference); scanning PSRAM directly underruns whenever LVGL
+         * redraws, which shifts the image horizontally. */
+        .bounce_buffer_size_px = BSP_LCD_H_RES * 10,
     };
 
     err = esp_lcd_new_rgb_panel(&panel_config, &s_panel);
@@ -163,6 +189,36 @@ static esp_err_t display_init(void)
     ESP_LOGI(TAG, "display initialized: %dx%d @ %d Hz", 
              BSP_LCD_H_RES, BSP_LCD_V_RES, BSP_LCD_PCLK_HZ);
     return ESP_OK;
+}
+
+typedef struct {
+    TaskHandle_t caller;
+    esp_err_t result;
+} display_init_job_t;
+
+static void display_init_task(void *arg)
+{
+    display_init_job_t *job = arg;
+    job->result = display_init();
+    xTaskNotifyGive(job->caller);
+    vTaskDelete(NULL);
+}
+
+/* The RGB driver allocates its interrupt on the calling core, and with
+ * bounce buffers that ISR copies ~30 MB/s out of PSRAM. Creating the panel
+ * on core 1 keeps that load off core 0, where Wi-Fi runs. */
+static esp_err_t display_init_on_core1(void)
+{
+    display_init_job_t job = {
+        .caller = xTaskGetCurrentTaskHandle(),
+        .result = ESP_FAIL,
+    };
+    if (xTaskCreatePinnedToCore(display_init_task, "lcd_init", 4096, &job,
+                                uxTaskPriorityGet(NULL), NULL, 1) != pdPASS) {
+        return ESP_ERR_NO_MEM;
+    }
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+    return job.result;
 }
 
 static esp_err_t backlight_init(void)
@@ -193,27 +249,14 @@ esp_err_t board_init(void)
         }
     }
 
-    /* Create device handle for expander */
-    i2c_device_config_t dev_cfg = {
-        .dev_addr_length = I2C_ADDR_BIT_LEN_7,
-        .device_address = BSP_EXPANDER_I2C_ADDR,
-        .scl_speed_hz = BSP_I2C_FREQ_HZ,
-    };
-    i2c_master_dev_handle_t expander_dev;
-    err = i2c_master_bus_add_device(s_i2c_bus, &dev_cfg, &expander_dev);
-    if (err != ESP_OK) {
-        ESP_LOGE(TAG, "add expander device failed: %s", esp_err_to_name(err));
-        return err;
-    }
-
-    err = expander_init(expander_dev);
+    err = expander_init();
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "expander init failed: %s (continuing anyway)", esp_err_to_name(err));
         /* Continue anyway - display might work without expander reset */
     }
 
     /* Display initialization - RGB LCD ST7262 controller */
-    err = display_init();
+    err = display_init_on_core1();
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "display init failed: %s", esp_err_to_name(err));
         return err;
@@ -224,13 +267,6 @@ esp_err_t board_init(void)
         ESP_LOGE(TAG, "backlight init failed: %s", esp_err_to_name(err));
         return err;
     }
-
-    /* SD card is not supported on this board due to GPIO conflicts:
-     * GPIO47/GPIO41/GPIO48 are allocated to RGB LCD data lines (G4/R3/G3)
-     * and cannot be used for SD card SPI (MOSI/MISO/SCLK) simultaneously.
-     * Attempting to initialize SD card will cause GPIO conflicts and
-     * potentially corrupt the display output. */
-    // sdcard_init();  /* Disabled: GPIO conflict with RGB LCD data lines */
 
     ESP_LOGI(TAG, "board initialized successfully");
     return ESP_OK;
@@ -245,21 +281,10 @@ void board_backlight_set(int percent)
 {
     if (percent > 100) percent = 100;
     if (percent < 0) percent = 0;
-    /* Create device handle for expander and control backlight */
-    i2c_device_config_t dev_cfg = {
-        .dev_addr_length = I2C_ADDR_BIT_LEN_7,
-        .device_address = BSP_EXPANDER_I2C_ADDR,
-        .scl_speed_hz = BSP_I2C_FREQ_HZ,
-    };
-    i2c_master_dev_handle_t dev;
-    if (i2c_master_bus_add_device(s_i2c_bus, &dev_cfg, &dev) != ESP_OK) {
-        return;
-    }
-    
-    uint8_t state = percent > 0 ? 0x0F : 0x0B;  /* Bit 2 on/off */
-    uint8_t data[2] = {0x01, state};
-    i2c_master_transmit(dev, data, 2, 100);
-    i2c_master_bus_rm_device(dev);
+    /* The backlight is a plain on/off expander output. */
+    uint8_t state = percent > 0 ? (s_exio_state | EXIO_LCD_BL)
+                                : (s_exio_state & ~EXIO_LCD_BL);
+    exio_write(state);
     ESP_LOGD(TAG, "backlight set to %d%%", percent);
 }
 

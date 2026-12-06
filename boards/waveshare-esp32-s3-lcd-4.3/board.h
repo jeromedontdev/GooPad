@@ -16,7 +16,7 @@
 #define BSP_LCD_VSYNC_GPIO     GPIO_NUM_3
 #define BSP_LCD_DE_GPIO        GPIO_NUM_5
 #define BSP_LCD_PCLK_GPIO      GPIO_NUM_7
-#define BSP_LCD_PCLK_HZ        (16 * 1000 * 1000)
+#define BSP_LCD_PCLK_HZ        (14 * 1000 * 1000)
 
 #define BSP_LCD_DATA0_GPIO     GPIO_NUM_14   /* B0 */
 #define BSP_LCD_DATA1_GPIO     GPIO_NUM_38   /* B1 */
@@ -50,14 +50,19 @@
 /* GT911 capacitive touch at I2C (0x5D default, 0x14 alternate) */
 #define BSP_TOUCH_I2C_ADDR 0x5D
 
-/* CH422G I/O expander at I2C 0x20 for LCD/touch reset and backlight */
-#define BSP_EXPANDER_I2C_ADDR 0x20
+/* CH422G I/O expander (LCD/touch reset, backlight, SD CS). It answers on
+ * per-command addresses; 0x24 is the mode-register address. */
+#define BSP_EXPANDER_I2C_ADDR 0x24
 
 /* Audio: not supported (GPIO1/2/40 allocated to RGB LCD data lines R0/R1/R4) */
 #define BSP_AUDIO_MAX_PCT      0
 #define BSP_I2S_SAMPLE_RATE    22050
 
-/* SD card mount point */
+/* SD card: dedicated SPI2 bus; CS is CH422G EXIO4, held low by board.c */
+#define BSP_SD_SPI_HOST        SPI2_HOST
+#define BSP_SD_MOSI_GPIO       GPIO_NUM_11
+#define BSP_SD_SCLK_GPIO       GPIO_NUM_12
+#define BSP_SD_MISO_GPIO       GPIO_NUM_13
 #define BSP_SD_MOUNT_POINT "/sdcard"
 
 /* Board API */

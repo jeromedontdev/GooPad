@@ -7,6 +7,7 @@
 #include "esp_log.h"
 #include "esp_system.h"
 #include "esp_timer.h"
+#include "esp_wifi.h"
 #include "driver/uart.h"
 #include "driver/usb_serial_jtag.h"
 #include "freertos/FreeRTOS.h"
@@ -58,8 +59,21 @@ char *goopad_diag_json(void)
         !cJSON_AddNumberToObject(root, "uptimeSeconds", esp_timer_get_time() / 1000000) ||
         !cJSON_AddNumberToObject(root, "internalFree", heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)) ||
         !cJSON_AddNumberToObject(root, "internalLargest", heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)) ||
+        /* Polls advance only while LVGL's timer loop runs with a wired touch
+         * read callback, so a stalled value exposes a frozen UI or dead touch. */
+        !cJSON_AddNumberToObject(root, "touchPolls", g_app.touch_polls) ||
+        !cJSON_AddNumberToObject(root, "touchReadErrors", g_app.touch_read_errors) ||
         !cJSON_AddNumberToObject(root, "psramFree", heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)) ||
         !cJSON_AddNumberToObject(root, "resetReason", esp_reset_reason())) {
+        cJSON_Delete(root);
+        return NULL;
+    }
+    wifi_ap_record_t ap;
+    wifi_ps_type_t ps;
+    if ((esp_wifi_sta_get_ap_info(&ap) == ESP_OK &&
+         !cJSON_AddNumberToObject(root, "wifiRssi", ap.rssi)) ||
+        (esp_wifi_get_ps(&ps) == ESP_OK &&
+         !cJSON_AddNumberToObject(root, "wifiPowerSave", ps))) {
         cJSON_Delete(root);
         return NULL;
     }

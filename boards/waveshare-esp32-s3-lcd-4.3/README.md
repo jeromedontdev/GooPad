@@ -7,8 +7,8 @@ This directory contains the board backend for the [Waveshare ESP32-S3-Touch-LCD-
 **Key Specifications:**
 - Display: 800×480 IPS RGB LCD with 16-bit color
 - Touch: GT911 capacitive (I2C at 0x5D)
-- GPIO Expander: CH422G (I2C at 0x20) for LCD/touch resets and backlight
-- SD Card: SDSPI on SPI2 (GPIO12 CS, GPIO47 MOSI, GPIO41 MISO, GPIO48 SCLK)
+- GPIO Expander: CH422G (I2C command addresses 0x24/0x38) for LCD/touch resets, backlight and SD CS
+- SD Card: SDSPI on SPI2 (GPIO11 MOSI, GPIO12 SCLK, GPIO13 MISO, CS via CH422G EXIO4)
 - Storage: 16 MB Flash + 8 MB PSRAM
 - Connectors: **Dual USB-C** (USB/JTAG and UART)
 
@@ -49,7 +49,7 @@ The board has **two separate USB-C ports**:
 - HSYNC: GPIO46
 - VSYNC: GPIO3
 - DE: GPIO5
-- PCLK: GPIO7 (16 MHz)
+- PCLK: GPIO7 (14 MHz)
 - DATA[0-15]: GPIO14, GPIO38, GPIO18, GPIO17, GPIO10, GPIO39, GPIO0, GPIO45, GPIO48, GPIO47, GPIO21, GPIO1, GPIO2, GPIO42, GPIO41, GPIO40
 
 **I2C (GT911 Touch + CH422G Expander):**
@@ -58,25 +58,39 @@ The board has **two separate USB-C ports**:
 - Frequency: 400 kHz
 - Glitch filter: 8-clock ignore (for EMI robustness)
 
-**SD Card (SDSPI on SPI2):**
-- CS: GPIO12
-- MOSI: GPIO47
-- MISO: GPIO41
-- SCLK: GPIO48
+**SD Card (SDSPI on SPI2, dedicated bus):**
+- MOSI: GPIO11
+- SCLK: GPIO12
+- MISO: GPIO13
+- CS: CH422G EXIO4 (held low; the SDSPI slot uses no CS GPIO)
 
-**CH422G Expander (I2C 0x20):**
-- OUT0 (Bit 0): Backlight
-- OUT1 (Bit 1): Touch Reset
-- OUT3 (Bit 3): LCD Reset
-- Output control: Register 0x01
+**CH422G Expander:** command-addressed, not register-addressed. Write
+`0x01` to I2C `0x24` to enable outputs, then the EXIO0-7 state byte to I2C
+`0x38`. The firmware keeps a shadow of the output byte so backlight changes
+preserve the other lines.
+- EXIO1: Touch reset (GT911 INT/GPIO4 held low during reset selects 0x5D)
+- EXIO2: Backlight (on/off only)
+- EXIO3: LCD reset
+- EXIO4: SD CS (active low)
 
 ### Display Timing
 
 - **Resolution:** 800×480
-- **Clock:** 16 MHz PCLK (falling edge active)
+- **Clock:** 14 MHz PCLK (falling edge active, ~34 fps). 16 MHz scans out
+  fast enough to starve Wi-Fi of PSRAM bandwidth (13 s editor loads, ping up
+  to 1.3 s); 14 MHz measured 1.2-1.9 s and 1-27 ms ping. The panel is
+  created from a task pinned to core 1 so its bounce ISR stays off the
+  Wi-Fi core (core 0).
 - **HSYNC:** 4 μs pulse + 8 μs back porch + 8 μs front porch
 - **VSYNC:** 4 μs pulse + 8 μs back porch + 8 μs front porch
 - **Controller:** ST7262 (RGB interface, no additional driver IC)
+- **Bounce buffers:** 10 lines (`bounce_buffer_size_px = 800 * 10`) with
+  esp_lvgl_port `bb_mode`, plus `CONFIG_SPIRAM_XIP_FROM_PSRAM` and a 64-byte
+  data cache line (Waveshare reference settings). Without them the RGB DMA
+  reads the PSRAM frame buffer directly and underruns during redraws, which
+  makes the image shake horizontally.
+- **LVGL task:** 12 KB stack (same as Guition); 6 KB overflowed when
+  rendering a 3x3 grid at 800x480 and crash-looped the device.
 
 ## Build Instructions
 
@@ -157,7 +171,7 @@ idf.py -B build-waveshare reconfigure build
 **Debugging for future issues:**
 - Check USB SERIAL JTAG console for `board` and `display` log messages
 - Look for frame buffer allocation failure: `E (XXX) lcd.rgb: lcd_rgb_panel_alloc_frame_buffers(...): no mem for frame buffer`
-- Verify I2C devices are detected (should log CH422G at 0x20 and GT911 at 0x5D)
+- Verify I2C devices are detected (should log CH422G at 0x24 and GT911 at 0x5D)
 - Try pressing device reset button after flash to trigger re-initialization
 
 ### Display Image Not Centered
@@ -189,7 +203,7 @@ idf.py -B build-waveshare reconfigure build
 - **board.c**: I2C initialization, CH422G expander control, RGB LCD setup, SDSPI init
 - **hw_display.c**: LVGL + RGB LCD integration via esp_lvgl_port
 - **hw_touch.c**: GT911 capacitive touch initialization stub
-- **hw_sdcard.c**: SD card mount verification
+- **hw_sdcard.c**: SDSPI bus init and FAT mount at `/sdcard`
 - **hw_audio.c**: Audio stubs (not supported, allocates unused GPIO1/2 for LCD)
 - **hw_gpio.c**: GPIO stub
 - **sdkconfig.defaults**: Waveshare-specific build configuration

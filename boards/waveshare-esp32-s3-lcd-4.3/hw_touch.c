@@ -15,6 +15,41 @@ static const char *TAG = "touch";
 
 static esp_lcd_touch_handle_t s_touch;
 static esp_lcd_panel_io_handle_t s_touch_io;
+static bool s_touch_was_pressed;
+
+static void touch_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
+{
+    (void)indev;
+    esp_lcd_touch_point_data_t pt[1] = {0};
+    uint8_t count = 0;
+
+    g_app.touch_polls++;
+    if (esp_lcd_touch_read_data(s_touch) != ESP_OK) {
+        g_app.touch_read_errors++;
+    }
+    /* get_data returns esp_err_t (ESP_OK == 0), so compare explicitly. */
+    bool pressed = esp_lcd_touch_get_data(s_touch, pt, &count, 1) == ESP_OK && count > 0;
+
+    if (pressed) {
+        data->point.x = pt[0].x;
+        data->point.y = pt[0].y;
+        data->state = LV_INDEV_STATE_PRESSED;
+        g_app.touch_x = pt[0].x;
+        g_app.touch_y = pt[0].y;
+        g_app.touch_pressed = true;
+        if (!s_touch_was_pressed) {
+            ESP_LOGI(TAG, "touch #%lu at (%d, %d)",
+                     (unsigned long)(g_app.touch_events + 1), pt[0].x, pt[0].y);
+        }
+        s_touch_was_pressed = true;
+        g_app.touch_events++;
+        g_app.results.touch = TEST_PASS;
+    } else {
+        data->state = LV_INDEV_STATE_RELEASED;
+        g_app.touch_pressed = false;
+        s_touch_was_pressed = false;
+    }
+}
 
 /* Read GT911 product ID from register 0x8140 to verify the device.
  * A real GT911 returns "911\0"; anything else means wrong device or bus error. */
@@ -138,17 +173,23 @@ esp_err_t hw_touch_init(lv_display_t *disp)
         return err;
     }
 
-    /* Register touch input device with LVGL */
+    /* Register touch input device with LVGL; the port task is already
+     * running, so indev creation must hold the LVGL lock. */
+    if (!ui_lock(1000)) {
+        ESP_LOGE(TAG, "LVGL lock timeout registering touch");
+        return ESP_ERR_TIMEOUT;
+    }
     lv_indev_t *indev = lv_indev_create();
     if (!indev) {
+        ui_unlock();
         ESP_LOGE(TAG, "failed to create LVGL input device");
         return ESP_ERR_NO_MEM;
     }
     
     lv_indev_set_type(indev, LV_INDEV_TYPE_POINTER);
     lv_indev_set_display(indev, disp);
-    
-    /* Note: Touch read callback would be set here by the main app */
+    lv_indev_set_read_cb(indev, touch_read_cb);
+    ui_unlock();
     
     ESP_LOGI(TAG, "GT911 touch controller initialized at I2C 0x%02X", addr);
     return ESP_OK;

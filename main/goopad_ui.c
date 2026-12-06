@@ -2709,9 +2709,6 @@ void goopad_ui_boot(lv_display_t *disp)
     
     ui_unlock();
     
-    /* Force display refresh after releasing lock to avoid deadlock */
-    lv_refr_now(disp);
-    
     ESP_LOGI(TAG, "Boot loading screen ready");
 }
 
@@ -2755,7 +2752,4 @@ void goopad_ui_init(lv_display_t *disp)
 #endif
     (void)s_timer;
     ui_unlock();
-    
-    /* Force display refresh to show the new screen */
-    lv_refr_now(disp);
 }

@@ -3,9 +3,11 @@ CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="boards/waveshare-esp32-s3-lcd-4.3/partit
 CONFIG_PARTITION_TABLE_FILENAME="boards/waveshare-esp32-s3-lcd-4.3/partitions.csv"
 
 # PSRAM configuration - required for 800x480 RGB LCD
-# Disable FETCH_INSTRUCTIONS and RODATA to leave PSRAM for framebuffer allocation
-# CONFIG_SPIRAM_FETCH_INSTRUCTIONS is not set
-# CONFIG_SPIRAM_RODATA is not set
+# Execute code/rodata from PSRAM (Waveshare reference config): with bounce
+# buffers the LCD ISR must still read PSRAM while flash writes (NVS, OTA)
+# suspend the flash cache, otherwise the image shifts or tears.
+CONFIG_SPIRAM_XIP_FROM_PSRAM=y
+CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y
 CONFIG_SPIRAM_USE_MALLOC=y
 # CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL is not set
 CONFIG_SPIRAM_MALLOC_MODE_HEAP=y

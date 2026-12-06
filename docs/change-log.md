@@ -18,7 +18,110 @@ Never include credentials, private keys, pairing codes, raw user configuration,
 serial captures or flash dumps. Do not claim historical work was committed or
 released merely because it was installed.
 
-## 2026-12-05 (LATEST) - Fixed LVGL Race Condition in Boot UI Setup
+## 2026-12-05 (LATEST) - Waveshare 4.3: shake, CH422G/SD, slow editor and LVGL crash loop
+
+- **Request:** The screen shook (on touch, and continuously after first-run
+  setup), and the web editor showed "GooPad Recovery - SD editor resource is
+  missing" with an SD card taken from a working device. Then: the editor
+  loaded but hung on "Connecting to GooPad…" and the live preview did not
+  size to the 800x480 device.
+- **Root causes (verified against Waveshare samples 03_SD_Test and
+  08_lvgl_Porting):**
+  - The RGB panel had no bounce buffer, so LCD DMA scanned the PSRAM frame
+    buffer directly and underran whenever LVGL redrew.
+  - The CH422G was driven as a register device at 0x20 (two-byte writes),
+    which it rejects (`ESP_ERR_INVALID_RESPONSE`). It is command-addressed:
+    mode byte to 0x24, output byte to 0x38.
+  - The board never mounted the SD card; a comment wrongly claimed the SD
+    pins collide with the LCD. The card uses its own SPI2 pins (11/12/13)
+    with CS on expander EXIO4.
+  - Editor hang: PSRAM bandwidth contention. At 16 MHz PCLK the bounce-buffer
+    copies (~30 MB/s from PSRAM) starved Wi-Fi/LWIP buffers (in PSRAM): TLS
+    handshakes 13-15 s, ~2 KB/s, ping 120-1300 ms, so `/api/config` and
+    `/api/status` never completed and the preview kept its 480x480 fallback
+    (the preview itself already sizes from `screenWidth/Height`). Measured
+    for the 70 KB gzip editor page: 16 MHz ~13 s; 14 MHz 1.2-1.9 s;
+    12 MHz 1.1 s; 8 MHz 1.25 s (ping 1-35 ms at 8-14 MHz). Ruled out by
+    measurement: CPU load (both cores ~98% idle via temporary FreeRTOS
+    run-time stats), Wi-Fi modem sleep (`WIFI_PS_NONE` no change), 8 KB
+    HTTP chunks (no change), Wi-Fi/LWIP buffers in internal RAM (slower).
+  - Crash loop once the configured 3x3 grid rendered at 800x480:
+    `***ERROR*** A stack overflow in task taskLVGL` (6 KB stack); the
+    overflow also produced GDMA/heap-corruption panics.
+- **Changes:** 10-line bounce buffers with esp_lvgl_port `bb_mode`;
+  `CONFIG_SPIRAM_XIP_FROM_PSRAM=y` and `CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y`
+  in the board defaults (and local sdkconfig). The CH422G is now driven by its
+  real protocol with a shadowed output byte (touch reset with INT low -> 0x5D,
+  backlight, LCD reset, SD CS low); backlight on/off preserves the other
+  lines. The Waveshare `hw_sdcard.c` initialises SPI2 and mounts FAT at
+  `/sdcard` (20 MHz, no CS GPIO); remount supported. Board README pinout
+  corrected. PCLK 16 -> 14 MHz (~34 fps); the RGB panel is created from a
+  short task pinned to core 1 so its bounce ISR stays off the Wi-Fi core;
+  LVGL task stack 6 -> 12 KB (matches Guition). Diagnostics add `wifiRssi`
+  and `wifiPowerSave` (all boards).
+- **Compatibility:** No NVS, partition or configuration format change. The
+  board sdkconfig change requires `reconfigure` of an existing build dir.
+  Background images remain 480x480 assets (center-cropped on 800x480);
+  device-sized backgrounds would need a firmware and editor asset change.
+- **Validation:** Waveshare `reconfigure build` passes (app 0x24c470, 43%
+  slot free). App-only flash to ota_0 over COM30 (NVS preserved). Boot log:
+  `I2C device found at 0x24`, `expander initialized (EXIO=0x0e)`, GT911 at
+  0x5D, `card mounted: SD32G, 29820 MB`, `render grid 3x3 on 800x480
+  display`, no errors except the known unsupported-audio message. 5-minute
+  serial soak on the final build (uptime 170-457 s, 20 diag samples): no
+  resets/panics/error lines, internal free 95.8-99.3 KB (largest 31 KB
+  steady), PSRAM ~3.55-3.62 MB, touch errors 0, RSSI -54..-57; 10/10 HTTPS
+  editor fetches 200 in 2.5-4.3 s. During continuous test swipes the page
+  took 2.6-3.4 s and ping ~100 ms. An earlier 5-minute soak (before the
+  clock change) also passed but logged one `esp-tls write error -0x0050`.
+  `python -m unittest tests.test_soak`: 18 failures, all the PowerShell
+  client failing TLS to the harness's own self-signed loopback server
+  (environmental; no test or script files changed). Visual confirmation that
+  the shake is gone and that the browser editor connects is pending from the
+  user.
+- **Delivery:** Installed on the Waveshare device; committed and pushed. No
+  release.
+- **Remaining:** User confirmation of the shake fix, editor connection and
+  800x480 preview; official HTTPS soak with the device credentials;
+  investigate the loopback TLS failure in `tests.test_soak`.
+
+## 2026-12-05 - Waveshare 4.3: frozen UI and dead touch fixed
+
+- **Request:** After the boot-crash fix the Waveshare screen displayed but was
+  frozen (text cursor not blinking) and touch did nothing.
+- **Root causes (verified in source):**
+  - `boards/waveshare-esp32-s3-lcd-4.3/hw_display.c` implemented
+    `ui_lock()`/`ui_unlock()` with a private mutex, while the `esp_lvgl_port`
+    task runs `lv_timer_handler()` under its own mutex. GooPad UI code
+    therefore never excluded the renderer. This also explains the earlier
+    `lv_event_mark_deleted` crash; the previous entry's font-verification
+    diagnosis treated a symptom, not the cause.
+  - `goopad_ui_boot()`/`goopad_ui_init()` called `lv_refr_now()` from the
+    main task after releasing the lock, rendering concurrently with the port
+    task.
+  - The Waveshare `hw_touch.c` created the LVGL pointer indev without a read
+    callback, so GT911 data never reached LVGL.
+- **Changes:** Waveshare `ui_lock`/`ui_unlock` now delegate to
+  `lvgl_port_lock`/`lvgl_port_unlock`; removed both unlocked `lv_refr_now()`
+  calls; added a GT911 `touch_read_cb` (same counters/logging as the 4848S040
+  driver) and register the indev under the LVGL lock. Font verification
+  remains deferred (could be restored now that the lock is real).
+  `status`/diagnostics JSON gains additive `touchPolls` and `touchReadErrors`
+  so a frozen LVGL loop or unwired touch is detectable over serial.
+- **Compatibility:** No configuration, NVS or partition changes. Guition
+  4848S040 build unaffected (its own `hw_display.c`/`hw_touch.c`).
+- **Validation:** Waveshare build passes (app 0x2346b0, 45% slot free).
+  App-only flash to ota_0 over COM30 (NVS preserved). Reset capture: clean
+  boot to `GooPad ready`, no panic. `touchPolls` advanced 299 -> 657 in 13 s
+  (~28/s) with 0 read errors, proving the LVGL loop runs and the GT911 is
+  read. A later 5-minute serial soak (20 samples) showed no resets, touch
+  polls 1273 -> 9340 with 0 errors and stable heap.
+- **Delivery:** Installed on the Waveshare device; committed and pushed
+  together with the following entry. No release.
+- **Remaining:** Re-enable font verification. (Expander, shake and SD are
+  addressed in the following entry.)
+
+## 2026-12-05 - Fixed LVGL Race Condition in Boot UI Setup
 
 - **Request:** Fix LVGL crash that was preventing the Waveshare device from fully booting. Device was stuck in reboot loop with black screen.
 - **Root cause:** Font verification loop in `goopad_ui_init()` was repeatedly locking and unlocking LVGL while checking font glyphs. This caused a race condition with the boot spinner animation (created by `goopad_ui_boot()`). The spinner creates internal LVGL events; when the lock was released during font verification, these events would be processed or scheduled in a way that corrupted LVGL's internal state. Result: LoadProhibited exception in `lv_event_mark_deleted()` when trying to clean and rebuild the screen.

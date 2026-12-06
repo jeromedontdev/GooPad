@@ -145,17 +145,35 @@ idf.py -B build-waveshare reconfigure build
 
 ### Display Remains Black
 
-**Problem:** Backlight is on but no image.
+**RESOLVED:** Display initialization now works with PSRAM frame buffer allocation.
 
-**Potential Causes:**
-1. Display init failure (check for I2C errors logging expander/touch initialization)
-2. LVGL buffer allocation failure (check PSRAM is accessible)
-3. GPIO timing issues (adjust I2C glitch filter or PCLK timing)
+**Previous root cause:** ESP-IDF LCD driver's internal allocation check was rejecting PSRAM allocations for the frame buffer despite sufficient PSRAM being available.
 
-**Debugging:**
+**Solution applied:** 
+- Set `fb_in_psram = 1` flag in LCD panel config to tell driver to allocate frame buffers from PSRAM
+- Set `num_fbs = 2` for double buffering with LVGL's tearing avoidance mode
+- Result: Display successfully initializes and renders GooPad UI
+
+**Debugging for future issues:**
 - Check USB SERIAL JTAG console for `board` and `display` log messages
+- Look for frame buffer allocation failure: `E (XXX) lcd.rgb: lcd_rgb_panel_alloc_frame_buffers(...): no mem for frame buffer`
 - Verify I2C devices are detected (should log CH422G at 0x20 and GT911 at 0x5D)
 - Try pressing device reset button after flash to trigger re-initialization
+
+### Display Image Not Centered
+
+**Status:** Minor cosmetic issue - display is functional and UI renders correctly.
+
+**Observed behavior:** UI image appears offset on the 800×480 display (not centered).
+
+**Potential causes:** 
+- ST7262 controller register settings not configured for centering
+- Display timing porches might need adjustment for this specific panel revision
+- Requires investigation of ST7262 initialization protocol
+
+**Current workaround:** UI is fully functional despite offset; prioritize other features.
+
+**Future investigation needed:** Review ST7262 datasheet for display window positioning registers if cosmetic fix becomes priority.
 
 ### I2C Timeout / Device Not Found
 

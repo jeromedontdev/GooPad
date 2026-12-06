@@ -18,7 +18,47 @@ Never include credentials, private keys, pairing codes, raw user configuration,
 serial captures or flash dumps. Do not claim historical work was committed or
 released merely because it was installed.
 
-## 2026-12-06 (LATEST) - Custom tile visual zoom and crop position
+## 2026-12-06 (LATEST) - Install custom visual-transform firmware on Waveshare
+
+- **Request:** Flash the custom zoom/crop firmware to the attached device.
+- **Identification/recovery:** Verified Waveshare ESP32-S3 on COM30, live
+  partition table and CRC-valid selector (ota_0 active/valid). Read and
+  checksum/hash-validated the running 0.7.24 application before writing.
+  ota_1 was erased; retained that known-good application there for serial
+  recovery without changing OTA metadata. This is not automatic rollback.
+  The network certificate matched the public certificate read from physical
+  NVS; subsequent HTTPS probes checked that SHA-256 pin before requests.
+- **Installation:** Installed the application built from source `0712912`
+  into ota_0 (0x20000, 0x24c710 bytes; SHA-256
+  `336f6ed53c6859760d3ac369b0c345646fb23d91d7cf2e6267e3d2ba55ab7153`).
+  Both app writes passed esptool read-back hash verification. Only app-slot
+  ranges were written; no NVS, partition-table, OTA-selector, storage or SD
+  erase/write was performed by the flashing operation. After reboot the
+  partition table, primary NVS (configuration/TLS) and OTA metadata were
+  byte-identical to their pre-flash reads. Existing 3x3/two-page UI is running.
+- **Validation:** Completed a five-minute read-only serial/pinned-HTTPS
+  stability soak: 20 samples, uptime 64-349 seconds, no resets/panics/new
+  diagnostic errors, touch polls 1270-7014, touch errors zero. Internal free
+  95,359-99,279 bytes, largest block stable at 31,744; PSRAM free
+  3,518,584-3,608,640 bytes. All ten public `/font-licenses` checks returned
+  200 in 0.06-0.44 seconds after connection. Initial helper/reconnect failures
+  were retried successfully; they did not change firmware or configuration.
+- **Editor blocker:** Matching `web-92e3ed13e7c9.gwp` (374,558 bytes, SHA-256
+  `92e3ed13e7c9cef82318afbe275d3c895da82df993aadd1a0a8e9300103bf09f`)
+  is built but not installed: no authenticated resource-upload session is
+  available, and the user was unavailable to share one. Root HTTPS correctly
+  returns 503 with the embedded Recovery uploader for the missing matching
+  pack. Existing SD assets/packs are retained. User must upload this pack
+  through Recovery using the device password, then reload the editor.
+  This stability soak does not verify the unavailable editor or a changed
+  live crop; no synthetic configuration was installed.
+- **Delivery:** App installed; deployment log committed/pushed. Firmware still
+  identifies as development version 0.7.24; no versioned release was published.
+- **Remaining:** Install the matching SD web pack, verify custom zoom/crop
+  through the real editor/device, and complete editor-inclusive validation
+  before preparing a new versioned release.
+
+## 2026-12-06 - Custom tile visual zoom and crop position
 
 - **Request:** User confirmed the previous display/editor fixes work, then
   requested manual scaling and cropping of GIFs, icons and images inside tiles.

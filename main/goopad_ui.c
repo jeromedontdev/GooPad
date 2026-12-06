@@ -1247,7 +1247,6 @@ static void password_visibility_cb(lv_event_t *event)
 
 static void build_setup_screen(void)
 {
-    ESP_LOGI(TAG, "building setup screen");
     s_grid_shown = false;
     s_loading_shown = false;
     s_password_visible = false;
@@ -2728,7 +2727,6 @@ static void startup_lock(int stage)
 
 void goopad_ui_init(lv_display_t *disp)
 {
-    ESP_LOGI(TAG, "UI init starting");
     /* Font verification deferred: causes race conditions with boot spinner animation
      * when repeatedly locking/unlocking LVGL during font glyph checks. The spinner
      * creates internal LVGL events that corrupt state when the lock is released.
@@ -2742,21 +2740,15 @@ void goopad_ui_init(lv_display_t *disp)
         if (attempt == 1) goopad_diag_record(DIAG_UI_STARTUP_DELAY, 3, ESP_ERR_NO_MEM);
         vTaskDelay(pdMS_TO_TICKS(1000));
     }
-    ESP_LOGI(TAG, "UI init: buffers allocated, acquiring lock");
     startup_lock(2);
     s_screen = lv_display_get_screen_active(disp);
-    ESP_LOGI(TAG, "UI init: screen obtained, checking WiFi state");
     if (goopad_wifi_connected()) {
-        ESP_LOGI(TAG, "UI init: building grid screen");
         build_grid_screen();
     } else if (goopad_wifi_connecting()) {
-        ESP_LOGI(TAG, "UI init: building loading screen");
         build_loading_screen();
     } else {
-        ESP_LOGI(TAG, "UI init: building setup screen");
         build_setup_screen();
     }
-    ESP_LOGI(TAG, "UI init: screen built, creating timers");
     s_timer = lv_timer_create(refresh_cb, 500, NULL);
 #ifdef GOOPAD_RENDER_DIAGNOSTIC
     lv_timer_create(render_diag_cb, 30000, NULL);
@@ -2766,5 +2758,4 @@ void goopad_ui_init(lv_display_t *disp)
     
     /* Force display refresh to show the new screen */
     lv_refr_now(disp);
-    ESP_LOGI(TAG, "UI init complete");
 }

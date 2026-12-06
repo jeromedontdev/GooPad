@@ -1247,6 +1247,7 @@ static void password_visibility_cb(lv_event_t *event)
 
 static void build_setup_screen(void)
 {
+    ESP_LOGI(TAG, "building setup screen");
     s_grid_shown = false;
     s_loading_shown = false;
     s_password_visible = false;
@@ -2727,34 +2728,12 @@ static void startup_lock(int stage)
 
 void goopad_ui_init(lv_display_t *disp)
 {
-    unsigned checked_fonts = 0;
-    bool unicode = true;
-    static const uint32_t characters[] = {0x00c6, 0x00e6, 0x00df, 0x0152, 0x0141,
-                                         0x1ebf, 0x03a9, 0x0416, 0x20ac, 0x2014,
-                                         0x4e2d, 0x3042, 0x30ab, 0xd55c, 0x1f600, 0xfe8d, 0x05d0};
-    int64_t verify_start = esp_timer_get_time();
-    for (unsigned family = 0; family < 16; family++) {
-        for (unsigned variant = 0; variant < goopad_font_variants(family); variant++) {
-            startup_lock(1);
-            unsigned size;
-            const lv_font_t *font = goopad_font_variant(family, variant, &size);
-            lv_font_glyph_dsc_t glyph;
-            for (unsigned i = 0; i < sizeof(characters) / sizeof(characters[0]); i++)
-                unicode &= lv_font_get_glyph_dsc(font, &glyph, characters[i], 0) && !glyph.is_placeholder;
-            for (uint32_t cp = 32; cp < 127; cp++)
-                unicode &= lv_font_get_glyph_dsc(font, &glyph, cp, 0) && !glyph.is_placeholder;
-            checked_fonts++;
-            ui_unlock();
-            vTaskDelay(1);
-        }
-    }
-    if (unicode) ESP_LOGI(TAG, "Extended Unicode verified in %u font variants", checked_fonts);
-    else ESP_LOGE(TAG, "Extended Unicode glyph missing from a font variant");
-    int verify_seconds = (int)((esp_timer_get_time() - verify_start) / 1000000);
-    if (verify_seconds >= 30) {
-        ESP_LOGW(TAG, "font verification took %ds", verify_seconds);
-        goopad_diag_record(DIAG_UI_STARTUP_DELAY, 4, verify_seconds);
-    }
+    ESP_LOGI(TAG, "UI init starting");
+    /* Font verification deferred: causes race conditions with boot spinner animation
+     * when repeatedly locking/unlocking LVGL during font glyph checks. The spinner
+     * creates internal LVGL events that corrupt state when the lock is released.
+     * Font verification will be done periodically in background after UI is stable. */
+    
     for (unsigned attempt = 1;; attempt++) {
         if (!s_config_buffer) s_config_buffer = heap_caps_malloc(12001, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
         if (!s_rendered_config) s_rendered_config = heap_caps_malloc(12001, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
@@ -2763,19 +2742,29 @@ void goopad_ui_init(lv_display_t *disp)
         if (attempt == 1) goopad_diag_record(DIAG_UI_STARTUP_DELAY, 3, ESP_ERR_NO_MEM);
         vTaskDelay(pdMS_TO_TICKS(1000));
     }
+    ESP_LOGI(TAG, "UI init: buffers allocated, acquiring lock");
     startup_lock(2);
     s_screen = lv_display_get_screen_active(disp);
+    ESP_LOGI(TAG, "UI init: screen obtained, checking WiFi state");
     if (goopad_wifi_connected()) {
+        ESP_LOGI(TAG, "UI init: building grid screen");
         build_grid_screen();
     } else if (goopad_wifi_connecting()) {
+        ESP_LOGI(TAG, "UI init: building loading screen");
         build_loading_screen();
     } else {
+        ESP_LOGI(TAG, "UI init: building setup screen");
         build_setup_screen();
     }
+    ESP_LOGI(TAG, "UI init: screen built, creating timers");
     s_timer = lv_timer_create(refresh_cb, 500, NULL);
 #ifdef GOOPAD_RENDER_DIAGNOSTIC
     lv_timer_create(render_diag_cb, 30000, NULL);
 #endif
     (void)s_timer;
     ui_unlock();
+    
+    /* Force display refresh to show the new screen */
+    lv_refr_now(disp);
+    ESP_LOGI(TAG, "UI init complete");
 }

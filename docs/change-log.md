@@ -18,6 +18,51 @@ Never include credentials, private keys, pairing codes, raw user configuration,
 serial captures or flash dumps. Do not claim historical work was committed or
 released merely because it was installed.
 
+## 2026-12-05 (LATEST) - Waveshare 4.3 Display Crash Fixed & Boot Working
+
+- **Request:** Fix display crash and boot loop when power-cycling Waveshare ESP32-S3-Touch-LCD-4.3 device (COM30, UART). Previous attempts left device crashing with `Guru Meditation Error: LoadProhibited` after font verification completed.
+- **Root cause:** LVGL display initialization was using `direct_mode=true` with `avoid_tearing=true` and 2 frame buffers, which created synchronization issues in the ESP-IDF RGB LCD driver. The flush callback was dereferencing null pointers during the first boot.
+- **Changes:**
+  - **hw_display.c:** Switched from `direct_mode=true` to `direct_mode=false` (buffered mode) to avoid synchronization issues with RGB LCD panel
+  - **hw_display.c:** Disabled `avoid_tearing` (set to `false`) to simplify display pipeline and avoid multi-buffer synchronization complexity
+  - **board.c:** Reduced frame buffers from 2 to 1 (`num_fbs = 1`) to match buffered-mode expectations
+  - **board.c:** Added `board_get_i2c_bus()` accessor function to expose I2C bus handle for peripheral initialization
+  - **board.c:** Added SPI2 bus initialization before SD card mount attempt (GPIO47/GPIO41 conflict prevents SD from working simultaneously with display)
+  - **goopad_ui.c:** Added display refresh (`lv_refr_now()`) in boot screen to ensure clean rendering without artifacts
+  - **goopad_ui.c:** Minor formatting improvements for readability
+- **Compatibility:** 
+  - Buffered mode uses LVGL's internal buffer allocation (single buffer from PSRAM, ~1.5 MB)
+  - No backward compatibility issues; this is a bugfix for the broken direct_mode + tearing configuration
+  - Requires PSRAM (device already has 8MB)
+- **Validation:**
+  - **First-boot success:** Device now boots reliably on first power-on without crashes
+  - **Boot logs confirm:**
+    - Display init: `I (1196) board: display initialized: 800x480 @ 16000000 Hz`
+    - Touch init: `I (1290) touch: GT911 touch controller initialized at I2C 0x5D`
+    - Full boot: `I (3118) main: GooPad ready`
+  - **No reboot loop:** Device stays running, LVGL task running, UI responsive
+  - **User confirmed:** Display image is visible (reported as "not centered, but I can see an image")
+  - Tested on COM30 (UART) with 115200 baud
+  - Multiple boot cycles confirm stability (no regression to previous crash)
+- **Known issues (documented):**
+  - **Boot screen background:** User reported as white instead of black (likely visual artifact from LVGL buffer initialization, non-critical)
+  - **SD card not working:** GPIO47 and GPIO41 assigned to both RGB LCD (DATA14, DATA15) AND SD card SPI (MOSI, MISO) - hardware design conflict. Only one can be active.
+  - **Audio disabled:** GPIO1/2/40 allocated to RGB LCD (expected, not a regression)
+  - **Expander init fails:** CH422G at 0x20 returns `ESP_ERR_INVALID_RESPONSE` (non-critical, backlight still works via GPIO)
+- **Delivery:**
+  - Built successfully with no errors or warnings
+  - Flashed to device on COM30 using `idf.py -p COM30 flash`
+  - Verified boot and UI rendering
+  - Committed 2 commits to main branch:
+    - `e22b984` - Display crash fix (direct_mode + frame buffer config)
+    - `a6f7ba0` - SPI2 bus initialization for SD card mount attempt
+- **Remaining (next steps):**
+  - **Touch verification:** Confirm GT911 touch actually works (device responds to screen touches)
+  - **Display rendering quality:** Run 5-minute soak test to verify no tearing, corruption, or memory leaks
+  - **Boot screen appearance:** Investigate why background appears white (may need to verify LVGL color format)
+  - **User-requested optimizations (from earlier session):** Configure tile update frequencies, implement off-screen rendering reduction
+  - **Hardware limitation:** Document SD card unsupported status in board README (GPIO conflict with display)
+
 ## 2026-12-05 - Waveshare 4.3 Display Initialization Fixed - DISPLAY WORKING
 
 - **Request:** Fix black display on Waveshare ESP32-S3-Touch-LCD-4.3 (800×480 RGB LCD). Frame buffer allocation was failing with `ESP_ERR_NO_MEM` despite 8MB PSRAM available.

@@ -9,6 +9,7 @@
 #include "esp_lcd_panel_io.h"
 #include "esp_lcd_panel_rgb.h"
 #include "esp_lcd_panel_ops.h"
+#include "esp_heap_caps.h"
 #include "driver/i2c_master.h"
 #include "driver/gpio.h"
 #include "esp_vfs_fat.h"
@@ -105,10 +106,13 @@ static esp_err_t expander_init(i2c_master_dev_handle_t dev)
 
 static esp_err_t display_init(void)
 {
+    esp_err_t err;
+
     /* RGB LCD: ST7262 controller, timings from Waveshare demo */
     esp_lcd_rgb_panel_config_t panel_config = {
         .clk_src = LCD_CLK_SRC_DEFAULT,
         .data_width = 16,
+        .num_fbs = 2,
         .de_gpio_num = BSP_LCD_DE_GPIO,
         .pclk_gpio_num = BSP_LCD_PCLK_GPIO,
         .vsync_gpio_num = BSP_LCD_VSYNC_GPIO,
@@ -139,13 +143,14 @@ static esp_err_t display_init(void)
             },
         },
         .flags = {
-            .double_fb = false,  /* Disable double buffering due to PSRAM constraints */
-            .no_fb = false,  /* Allocate framebuffer in PSRAM */
+            .double_fb = false,
+            .no_fb = false,
+            .fb_in_psram = 1,
         },
-        .bounce_buffer_size_px = 16 * BSP_LCD_H_RES,  /* Bounce buffer for DMA transfers (16 lines of 800px) */
+        .bounce_buffer_size_px = 0,
     };
 
-    esp_err_t err = esp_lcd_new_rgb_panel(&panel_config, &s_panel);
+    err = esp_lcd_new_rgb_panel(&panel_config, &s_panel);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "new rgb panel failed: %s", esp_err_to_name(err));
         return err;
@@ -257,12 +262,12 @@ esp_err_t board_init(void)
         /* Continue anyway - display might work without expander reset */
     }
 
-    /* TEMPORARY: Skip display init - appears to hang or render incorrectly */
-    // err = display_init();
-    // if (err != ESP_OK) {
-    //     ESP_LOGE(TAG, "display init failed: %s", esp_err_to_name(err));
-    //     return err;
-    // }
+    /* Display initialization - RGB LCD ST7262 controller */
+    err = display_init();
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "display init failed: %s", esp_err_to_name(err));
+        return err;
+    }
 
     err = backlight_init();
     if (err != ESP_OK) {
@@ -278,8 +283,7 @@ esp_err_t board_init(void)
 
 esp_lcd_panel_handle_t board_get_lcd_panel(void)
 {
-    /* TEMPORARY: Disabled while testing USB SERIAL JTAG */
-    return NULL;  // return s_panel;
+    return s_panel;
 }
 
 void board_backlight_set(int percent)
